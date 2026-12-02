@@ -1,0 +1,21 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Ejecutar QuitoDrop (GUI)",
+            "request": "launch",
+            "mainClass": "com.quitodrop.Main",
+            "projectName": "QuitoDrop",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "type": "java",
+            "name": "Ejecutar Pruebas del Sistema",
+            "request": "launch",
+            "mainClass": "com.quitodrop.tests.PruebasSistema",
+            "projectName": "QuitoDrop",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}

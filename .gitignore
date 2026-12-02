@@ -1,0 +1,11 @@
+# Compilados Java
+bin/
+*.class
+sources.txt
+
+# Archivos de sistema e IDE temporales
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+*.iml
