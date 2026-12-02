@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Informe Técnico – Progreso 2 (ISWZ2102 Programación III)</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #1e293b;
+    font-size: 10.5pt;
+    line-height: 1.48;
+    margin: 0;
+  }
+  .cover-header {
+    border-bottom: 3px solid #990f2a;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .udla-badge {
+    background: #990f2a;
+    color: #fff;
+    font-weight: 800;
+    font-size: 18pt;
+    padding: 8px 18px;
+    border-radius: 10px;
+    letter-spacing: 1px;
+  }
+  .header-meta { text-align: right; font-size: 9.5pt; color: #475569; }
+  h1 { color: #1e1b4b; font-size: 16pt; margin: 6px 0 8px 0; }
+  h2 {
+    color: #4f46e5;
+    font-size: 12.5pt;
+    border-left: 4px solid #4f46e5;
+    padding-left: 8px;
+    margin-top: 18px;
+    margin-bottom: 8px;
+    page-break-after: avoid;
+  }
+  h3 { color: #1e293b; font-size: 11pt; margin: 10px 0 6px 0; page-break-after: avoid; }
+  .meta-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+  .meta-box p { margin: 4px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 14px 0;
+    font-size: 9pt;
+    page-break-inside: auto;
+  }
+  tr { page-break-inside: avoid; }
+  th {
+    background: #1e1b4b;
+    color: #ffffff;
+    text-align: left;
+    padding: 7px 8px;
+    font-weight: 600;
+  }
+  td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .status-ok {
+    background: #dcfce7;
+    color: #166534;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    display: inline-block;
+  }
+  code {
+    background: #eef2ff;
+    color: #3730a3;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+    font-size: 8.8pt;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-family: Consolas, monospace;
+    font-size: 8.5pt;
+    overflow-x: auto;
+    white-space: pre-wrap;
+  }
+  .screenshots-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .shot-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 6px;
+    background: #fff;
+    page-break-inside: avoid;
+  }
+  .shot-card img {
+    width: 100%;
+    border-radius: 6px;
+    display: block;
+  }
+  .shot-caption {
+    font-size: 8.5pt;
+    color: #475569;
+    margin-top: 5px;
+    text-align: center;
+    font-weight: 600;
+  }
+  .uml-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px;
+    background: #ffffff;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="cover-header">
+  <div class="udla-badge">UDLA</div>
+  <div class="header-meta">
+    <strong>Facultad de Ingeniería y Ciencias Aplicadas</strong><br>
+    Ingeniería de Software · ISWZ2102 – Programación III<br>
+    Quito – Ecuador · Avance Proyecto – Progreso 2
+  </div>
+</div>
+
+<h1>INFORME TÉCNICO – PROGRESO 2 (IMPLEMENTACIÓN, VERIFICACIÓN Y EVOLUCIÓN)</h1>
+
+<div class="meta-box">
+  <p><strong>TEMA:</strong> QuitoDrop: Sistema Algorítmico de Gestión Dinámica de Cupos Relámpago (Flash Drops), Asignación por Prioridad y Enrutamiento de Eventos y Gastronomía en Quito (Java).</p>
+  <p><strong>ESTUDIANTES:</strong> 1) Aspiazu Jennifer &nbsp;|&nbsp; 2) Vallejo <em>(Completar nombre antes de entrega final)</em></p>
+  <p><strong>OBJETIVO:</strong> Implementar y verificar una primera versión funcional completa de la solución diseñada en Progreso 1, evidenciando la atención de observaciones y el uso correcto de estructuras de datos, algoritmos y POO en Java.</p>
+</div>
+
+<h2>Matriz de Atención de Retroalimentación (Continuidad Progreso 1 → Progreso 2)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>N.º</th>
+      <th>Observación / brecha detectada</th>
+      <th>Entrega</th>
+      <th>Acción realizada</th>
+      <th>Evidencia / ubicación</th>
+      <th>Estado</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>Inconsistencia entre 2 integrantes en portada/tabla y 4 roles en el plan de implementación</td>
+      <td>Progreso 1</td>
+      <td>Se unificó la asignación del equipo a 2 integrantes distribuyendo los 5 módulos equitativamente y se eliminó la etiqueta residual de tabla</td>
+      <td><code>README.md</code> e Informe Progreso 2</td>
+      <td><span class="status-ok">Corregido</span></td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Falta del diagrama de clases UML citado en la Sección 3 del informe anterior</td>
+      <td>Progreso 1</td>
+      <td>Se diseñó y sincronizó el diagrama de clases UML real con atributos, métodos y relaciones implementadas</td>
+      <td><code>docs/diagrama_uml.md</code> y Sección 4</td>
+      <td><span class="status-ok">Corregido</span></td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Posible ambigüedad entre lote estándar K = 15 y mínimo de 5 cupos en Módulo 1</td>
+      <td>Progreso 1</td>
+      <td>Se parametrizó <code>CampaniaDrop</code>: mínimo obligatorio K &ge; 5 y lote VIP estándar K = 15 por defecto</td>
+      <td><code>CampaniaDrop.java</code> (<code>CUPOS_MINIMOS=5</code>)</td>
+      <td><span class="status-ok">Corregido</span></td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>Definición explícita de ventana QR, bloqueo de traslape horario y degradación</td>
+      <td>Progreso 1</td>
+      <td>Ventana QR de 45 min, validación de traslape <code>seTraslapaCon()</code> y degradación por 7 días tras 2 inasistencias</td>
+      <td><code>ReservasWaitlistService.java</code> y <code>EstudianteUsuario.java</code></td>
+      <td><span class="status-ok">Corregido</span></td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Garantizar estructuras dinámicas eficientes en lugar de CRUD secuencial</td>
+      <td>Progreso 1</td>
+      <td>Se implementaron desde cero <code>TablaHash</code>, <code>ColaPrioridadMaxHeap</code>, <code>ArbolBST</code>, <code>ListaEnlazada</code>, <code>OrdenamientoUtil</code> y <code>GrafoSectorQuito</code></td>
+      <td>Paquete <code>src/com/quitodrop/structures/</code></td>
+      <td><span class="status-ok">Corregido</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>1. Síntesis Actualizada de la Solución</h2>
+<ul>
+  <li><strong>Identidad unificada (QuitoDrop):</strong> Se consolidó la solución bajo el nombre <strong>QuitoDrop</strong>, integrando la experiencia visual validada en el prototipo de Emprendimiento alrededor del corredor universitario <strong>UDLA Granados – UDLA Park – El Batán</strong>.</li>
+  <li><strong>Reglas de negocio implementadas:</strong> Toda campaña exige mínimo <strong>5 cupos iniciales</strong> (K = 15 estándar) y <strong>descuento &ge; 15%</strong>; los estudiantes no pueden mantener dos pases activos en franjas traslapadas; 2 inasistencias consecutivas degradan la prioridad en <em>Smart Waitlist</em> durante 7 días (bloqueo preventivo a las 3); se incluye comisión simulada de <strong>$0.50 por canje</strong> y cálculo de punto de equilibrio.</li>
+</ul>
+
+<h2>2. Implementación de Módulos Funcionales en Entorno Gráfico Java</h2>
+<p>La consigna solicita al menos 2 módulos funcionales completos en entorno gráfico Java. Para esta entrega se implementaron los <strong>5 módulos funcionales</strong> en una interfaz gráfica moderna en Java Swing (<code>QuitoDropFrame</code>) con fotografías reales de platos/eventos y mapa interactivo:</p>
+<ol>
+  <li><strong>Módulo 1 – Catálogo Dinámico y Filtrado Multicriterio (<code>CatalogoService</code>):</strong> Validación de publicación, indexación por precio en <code>ArbolBST</code> para búsqueda por rango [min, max] y ordenamiento estable con <code>MergeSort</code> (urgencia, descuento, precio o distancia Dijkstra).</li>
+  <li><strong>Módulo 2 – Asignación "Los 15 Primeros" y Smart Waitlist (<code>ReservasWaitlistService</code>):</strong> Adjudicación atómica en O(1), control de traslape horario, encolamiento en <code>ColaPrioridadMaxHeap</code> al agotarse el lote y promoción automática (<em>Dequeue &amp; Promote</em>) ante cancelaciones o inasistencias.</li>
+  <li><strong>Módulo 3 – Validación Criptográfica Ligera por QR (<code>ReservasWaitlistService</code> + <code>QrVisualPanel</code>):</strong> Emisión de tokens únicos (<code>QD-XXXX</code>) en <code>TablaHash</code>, renderizado visual de matriz QR, verificación en caja en O(1) con bloqueo de doble escaneo y barrido por lotes.</li>
+  <li><strong>Módulo 4 – Rutas Óptimas y Plan Cruzado (<code>RecomendadorRutasService</code> + <code>MapaGrafoPanel</code>):</strong> Grafo ponderado de 13 nodos reales de Quito con <strong>Dijkstra</strong> (camino mínimo y ETA a pie), <strong>BFS</strong> (vecindario por saltos) y emparejamiento <em>Evento &harr; Comida</em> alcanzable antes del cierre del cupón.</li>
+  <li><strong>Módulo 5 – Reputación y Simulador de Rentabilidad (<code>ReputacionRentabilidadService</code>):</strong> Penalización automática de infractores, Ranking VIP mensual con <code>QuickSort</code> y simulador financiero de punto de equilibrio para microempresas.</li>
+</ol>
+
+<h2>3. Estructuras de Datos y Algoritmos Implementados</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Estructura / Algoritmo</th>
+      <th>Dónde se utiliza</th>
+      <th>Necesidad que resuelve</th>
+      <th>Por qué fue seleccionado</th>
+      <th>Operaciones y Complejidad</th>
+      <th>Limitaciones / Consideraciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>TablaHash&lt;K, V&gt;</code> (Hashing abierto con <code>ListaEnlazada</code>)</td>
+      <td><code>ReservasWaitlistService.validarYCanjearQR()</code>, <code>CatalogoService</code>, <code>GrafoSectorQuito</code></td>
+      <td>Validar tokens QR en puerta/caja y buscar campañas/nodos sin latencia</td>
+      <td>Evita búsquedas lineales O(n) cuando existen cientos de tokens emitidos</td>
+      <td><code>poner</code>, <code>obtener</code>, <code>eliminar</code>: <strong>O(1) promedio</strong> (O(n) peor caso)</td>
+      <td>Requiere redimensionar cubetas (2x) al superar factor de carga 0.75.</td>
+    </tr>
+    <tr>
+      <td><code>ColaPrioridadMaxHeap&lt;T&gt;</code> (Montículo Binario Máximo)</td>
+      <td><code>LoteBeneficio.encolarWaitlist()</code>, <code>promoverSiguienteDeWaitlist()</code></td>
+      <td>Gestionar lista de espera priorizando reputación y orden de llegada</td>
+      <td>Extrae al candidato más confiable inmediatamente al liberarse un cupo</td>
+      <td><code>insertar</code> y <code>extraerMaximo</code>: <strong>O(log n)</strong>; <code>verMaximo</code>: <strong>O(1)</strong></td>
+      <td>Obtener la posición exacta #k de un usuario requiere ordenar una copia en O(n log n).</td>
+    </tr>
+    <tr>
+      <td><code>ArbolBST&lt;K, V&gt;</code> (Árbol Binario de Búsqueda)</td>
+      <td><code>CatalogoService.indicePorPrecio</code> (<code>buscarYOrdenar()</code>)</td>
+      <td>Filtrar ofertas dentro de un rango de presupuesto [min, max]</td>
+      <td>Poda subárboles fuera de rango sin recorrer toda la colección</td>
+      <td><code>insertar</code> y <code>buscarEnRango</code>: <strong>O(log n + k) promedio</strong></td>
+      <td>Sin autobalanceo (AVL/RB), inserciones ordenadas pueden degradar la altura a O(n).</td>
+    </tr>
+    <tr>
+      <td><code>OrdenamientoUtil</code> (MergeSort, QuickSort, Búsqueda Binaria)</td>
+      <td><code>CatalogoService</code> y <code>ReputacionRentabilidadService.obtenerRankingVIP()</code></td>
+      <td>Ordenar catálogo multicriterio estable y generar el Ranking VIP mensual</td>
+      <td>MergeSort garantiza O(n log n) estable; QuickSort ordena in-place rápidamente</td>
+      <td><code>mergeSort</code>: <strong>O(n log n)</strong>; <code>quickSort</code>: <strong>O(n log n)</strong> prom.; binaria: <strong>O(log n + k)</strong></td>
+      <td>MergeSort requiere arreglo auxiliar O(n) en memoria.</td>
+    </tr>
+    <tr>
+      <td><code>GrafoSectorQuito</code> (Listas de Adyacencia + Dijkstra + BFS)</td>
+      <td><code>RecomendadorRutasService.calcularRuta()</code> y <code>recomendarPlanCruzado()</code></td>
+      <td>Calcular rutas peatonales mínimas y locales cercanos en Quito</td>
+      <td>Grafo urbano disperso (E &laquo; V&sup2;); listas de adyacencia ahorran memoria</td>
+      <td>Dijkstra: <strong>O((V+E) log V)</strong>; BFS: <strong>O(V+E)</strong></td>
+      <td>Pesos estáticos de caminata sin tráfico o clima en tiempo real.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+
+<h2>4. Diagrama de Clases UML Actualizado y Correspondencia con el Código</h2>
+<div class="uml-box">
+  <svg width="690" height="360" viewBox="0 0 690 360" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+    <defs>
+      <marker id="arrowInherit" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+        <polygon points="0,0 10,5 0,10" fill="#ffffff" stroke="#1e1b4b" stroke-width="1.5"/>
+      </marker>
+      <marker id="arrowAssoc" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8" fill="none" stroke="#4f46e5" stroke-width="1.5"/>
+      </marker>
+    </defs>
+
+    <!-- Participante -->
+    <rect x="255" y="10" width="180" height="72" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="345" y="27" text-anchor="middle" font-size="10" font-style="italic" fill="#4f46e5">&laquo;abstract&raquo;</text>
+    <text x="345" y="41" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e1b4b">Participante</text>
+    <line x1="255" y1="47" x2="435" y2="47" stroke="#c7d2fe"/>
+    <text x="263" y="61" font-size="9.5" fill="#334155">- id, nombre, correo, nodoSectorId</text>
+    <text x="263" y="74" font-size="9.5" fill="#334155">+ getTipoRol() : String</text>
+
+    <!-- EstudianteUsuario -->
+    <rect x="30" y="120" width="210" height="84" rx="6" fill="#ffffff" stroke="#1e1b4b" stroke-width="1.5"/>
+    <text x="135" y="137" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">EstudianteUsuario</text>
+    <line x1="30" y1="143" x2="240" y2="143" stroke="#cbd5e1"/>
+    <text x="38" y="157" font-size="9.2" fill="#334155">- puntajeReputacion, asistencias, ahorro</text>
+    <text x="38" y="170" font-size="9.2" fill="#334155">- inasistenciasConsecutivas, degradadoHasta</text>
+    <text x="38" y="184" font-size="9.2" fill="#334155">+ registrarAsistencia(), registrarInasistencia()</text>
+    <text x="38" y="197" font-size="9.2" fill="#334155">+ getPrioridadEfectiva() : int</text>
+
+    <!-- ComercioOrganizador -->
+    <rect x="450" y="120" width="210" height="74" rx="6" fill="#ffffff" stroke="#1e1b4b" stroke-width="1.5"/>
+    <text x="555" y="137" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">ComercioOrganizador</text>
+    <line x1="450" y1="143" x2="660" y2="143" stroke="#cbd5e1"/>
+    <text x="458" y="157" font-size="9.2" fill="#334155">- categoriaPrincipal, sector, aforoTotal</text>
+    <text x="458" y="170" font-size="9.2" fill="#334155">- esOrganizadorEventos, canjesAcumulados</text>
+    <text x="458" y="184" font-size="9.2" fill="#334155">+ incrementarCanjes() : void</text>
+
+    <!-- Herencia -->
+    <polyline points="135,120 135,100 345,100 345,82" fill="none" stroke="#1e1b4b" stroke-width="1.5" marker-end="url(#arrowInherit)"/>
+    <polyline points="555,120 555,100 345,100 345,82" fill="none" stroke="#1e1b4b" stroke-width="1.5" marker-end="url(#arrowInherit)"/>
+
+    <!-- CampaniaDrop -->
+    <rect x="450" y="242" width="210" height="96" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="555" y="259" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">CampaniaDrop</text>
+    <line x1="450" y1="265" x2="660" y2="265" stroke="#cbd5e1"/>
+    <text x="458" y="279" font-size="9.2" fill="#334155">- id, titulo, precioNormal, costoUnitario</text>
+    <text x="458" y="292" font-size="9.2" fill="#334155">- porcentajeDescuento, precioConPase</text>
+    <text x="458" y="305" font-size="9.2" fill="#334155">- fechaInicio, fechaFin, estado</text>
+    <text x="458" y="319" font-size="9.2" fill="#334155">+ actualizarEstado(), seTraslapaCon()</text>
+    <text x="458" y="331" font-size="9.2" fill="#334155">+ getClasificacionUrgencia()</text>
+
+    <!-- LoteBeneficio -->
+    <rect x="235" y="246" width="185" height="88" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="327" y="263" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">LoteBeneficio</text>
+    <line x1="235" y1="269" x2="420" y2="269" stroke="#cbd5e1"/>
+    <text x="242" y="283" font-size="9.2" fill="#334155">- capacidadMaxima (K=15)</text>
+    <text x="242" y="296" font-size="9.2" fill="#334155">- listaEspera : ColaPrioridadMaxHeap</text>
+    <text x="242" y="310" font-size="9.2" fill="#334155">+ agregarGanador(), encolarWaitlist()</text>
+    <text x="242" y="323" font-size="9.2" fill="#334155">+ promoverSiguienteDeWaitlist()</text>
+
+    <!-- PaseQR -->
+    <rect x="20" y="248" width="185" height="84" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+    <text x="112" y="265" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">PaseQR</text>
+    <line x1="20" y1="271" x2="205" y2="271" stroke="#cbd5e1"/>
+    <text x="28" y="285" font-size="9.2" fill="#334155">- token (QD-XXXX), numeroCupo</text>
+    <text x="28" y="298" font-size="9.2" fill="#334155">- emitidoEn, expiraEn, estado</text>
+    <text x="28" y="312" font-size="9.2" fill="#334155">+ marcarCanjeado(), estaExpirado()</text>
+
+    <!-- GrafoSectorQuito -->
+    <rect x="255" y="128" width="180" height="72" rx="6" fill="#f0fdf4" stroke="#059669" stroke-width="1.5"/>
+    <text x="345" y="145" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">GrafoSectorQuito</text>
+    <line x1="255" y1="151" x2="435" y2="151" stroke="#bbf7d0"/>
+    <text x="262" y="165" font-size="9.2" fill="#334155">- nodos, adyacencia (TablaHash)</text>
+    <text x="262" y="179" font-size="9.2" fill="#334155">+ calcularCaminoMinimo() [Dijkstra]</text>
+    <text x="262" y="192" font-size="9.2" fill="#334155">+ buscarPorRadioBFS() [BFS]</text>
+
+    <!-- Relaciones -->
+    <line x1="555" y1="194" x2="555" y2="242" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#arrowAssoc)"/>
+    <text x="562" y="222" font-size="8.5" fill="#4f46e5">publica 1..*</text>
+    <line x1="450" y1="290" x2="420" y2="290" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#arrowAssoc)"/>
+    <line x1="235" y1="290" x2="205" y2="290" stroke="#059669" stroke-width="1.4" marker-end="url(#arrowAssoc)"/>
+    <line x1="112" y1="204" x2="112" y2="248" stroke="#059669" stroke-width="1.4" marker-end="url(#arrowAssoc)"/>
+  </svg>
+</div>
+<p><strong>Implementado en Progreso 2:</strong> 100% de las clases del diagrama (<code>Participante</code>, <code>EstudianteUsuario</code>, <code>ComercioOrganizador</code>, <code>CampaniaDrop</code>, <code>LoteBeneficio</code>, <code>PaseQR</code>, <code>SolicitudWaitlist</code>, <code>NodoUbicacion</code>, <code>GrafoSectorQuito</code>) + 5 estructuras propias + interfaz Swing completa. <strong>Pendiente para entrega final (Progreso 3):</strong> Persistencia en disco (JSON/SQLite) y exportación de auditoría de campañas.</p>
+
+<h2>5. Registro de Verificación Funcional (Pruebas Ejecutadas)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Caso</th>
+      <th>Funcionalidad / Algoritmo</th>
+      <th>Datos de entrada</th>
+      <th>Resultado esperado</th>
+      <th>Resultado obtenido</th>
+      <th>Cumple</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>VF01</strong></td>
+      <td>Caso normal: Reserva VIP + Validación QR O(1) (<code>TablaHash</code>)</td>
+      <td>Estudiante <code>Camila Prueba</code>, Drop K=5, token generado</td>
+      <td>Emisión de token <code>QD-...</code>, validación válida y estado <code>CANJEADO</code></td>
+      <td>Token emitido, validado en O(1) y marcado <code>CANJEADO</code></td>
+      <td><span class="status-ok">Sí</span></td>
+    </tr>
+    <tr>
+      <td><strong>VF02</strong></td>
+      <td>Caso error / dato inexistente y doble canje (<code>TablaHash</code>)</td>
+      <td>Token <code>QD-NOEXISTE</code> y re-escaneo del token ya canjeado</td>
+      <td>Rechazo controlado en ambos casos sin modificar estado</td>
+      <td>Ambos intentos rechazados con mensaje descriptivo</td>
+      <td><span class="status-ok">Sí</span></td>
+    </tr>
+    <tr>
+      <td><strong>VF03</strong></td>
+      <td>Caso límite: Validación reglas de negocio (<code>CampaniaDrop</code>)</td>
+      <td><code>cuposIniciales = 3</code> (&lt;5) y <code>descuento = 10%</code> (&lt;15%)</td>
+      <td>Lanzar <code>IllegalArgumentException</code> impidiendo publicación inválida</td>
+      <td>Excepción capturada y notificada en interfaz</td>
+      <td><span class="status-ok">Sí</span></td>
+    </tr>
+    <tr>
+      <td><strong>VF04</strong></td>
+      <td>Smart Waitlist: Promoción por prioridad (<code>ColaPrioridadMaxHeap</code>)</td>
+      <td><code>BajaRep</code> (75 pts) y <code>AltaRep</code> (110 pts) en Waitlist + cancelación</td>
+      <td><code>Max-Heap</code> promueve primero a <code>AltaRep</code> con nuevo QR</td>
+      <td>Promovido <code>AltaRep</code> automáticamente con token activo</td>
+      <td><span class="status-ok">Sí</span></td>
+    </tr>
+    <tr>
+      <td><strong>VF05</strong></td>
+      <td>Ruta mínima y Plan Cruzado (<code>GrafoSectorQuito</code>: Dijkstra + BFS)</td>
+      <td>Origen <code>N_UDLA_GRANADOS</code> &rarr; <code>N_UDLA_ARENA</code> + <code>DROP-05</code></td>
+      <td>Ruta óptima con ETA y locales gastronómicos alcanzables a tiempo</td>
+      <td>Ruta óptima calculada (ETA 14 min) y sugerencias válidas</td>
+      <td><span class="status-ok">Sí</span></td>
+    </tr>
+    <tr>
+      <td><strong>VF06</strong></td>
+      <td>Caso límite: Restricción de traslape horario simultáneo</td>
+      <td><code>AltaRep</code> intenta reservar segundo pase en franja superpuesta</td>
+      <td>Rechazar reserva por conflicto horario</td>
+      <td>Reserva rechazada con aviso de conflicto horario</td>
+      <td><span class="status-ok">Sí</span></td>
+    </tr>
+  </tbody>
+</table>
+<p>Adicionalmente, la suite automatizada <code>PruebasSistema.java</code> ejecutó <strong>41 aserciones</strong> verificando todas las estructuras, reglas de negocio y carga de las 9 fotografías locales (<strong>100% exitosas</strong>).</p>
+
+<div class="page-break"></div>
+
+<h2>6. Repositorio, Evidencia de Desarrollo y Declaración de IA</h2>
+<p><strong>Repositorio GitHub:</strong> <em>(Pendiente de enlace tras crear repositorio e inicializar Git en este equipo)</em>. Se incluye archivo <code>.gitignore</code>, <code>README.md</code> con integrantes e instrucciones para Visual Studio Code y la siguiente secuencia de commits incrementales recomendada:</p>
+<pre>git init
+git add .gitignore .vscode/ README.md docs/diagrama_uml.md
+git commit -m "docs: configuracion VS Code, README y diagrama UML actualizado"
+git add src/com/quitodrop/structures/
+git commit -m "feat(structures): implementacion propia TablaHash, MaxHeap, ArbolBST, MergeSort/QuickSort"
+git add src/com/quitodrop/model/
+git commit -m "feat(model): entidades de dominio y GrafoSectorQuito con Dijkstra y BFS"
+git add src/com/quitodrop/service/
+git commit -m "feat(service): logica de los 5 modulos y datos semilla UDLA Quito"
+git add assets/images/ src/com/quitodrop/ui/ src/com/quitodrop/Main.java
+git commit -m "feat(ui): interfaz Java Swing estilo app con fotos reales, mapa interactivo y QR"
+git add src/com/quitodrop/tests/ *.bat *.ps1 docs/
+git commit -m "test(docs): suite de 41 aserciones, capturas e informe Progreso 2"</pre>
+
+<table>
+  <thead>
+    <tr>
+      <th>Herramienta de IA</th>
+      <th>Uso realizado</th>
+      <th>Resultado incorporado</th>
+      <th>Forma de verificación</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Antigravity / Gemini</td>
+      <td>Apoyo en arquitectura modular Java, interfaz gráfica Swing, generación de imágenes locales de platos/eventos y plantilla de pruebas</td>
+      <td>Estructuras de datos propias, vistas Swing y suite <code>PruebasSistema.java</code> adaptadas al dominio QuitoDrop</td>
+      <td>Revisión completa del código fuente, ejecución de 41 pruebas automatizadas y verificación visual de todas las pantallas</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>7. Demostración Técnica – Capturas del Proyecto Ejecutable en Java</h2>
+<div class="screenshots-grid">
+  <div class="shot-card">
+    <img src="capturas/01_inicio_flash_drops.png" alt="Catálogo Flash Drops">
+    <div class="shot-caption">Fig 1. Módulo 1 – Catálogo Dinámico (ArbolBST + MergeSort + Fotos reales)</div>
+  </div>
+  <div class="shot-card">
+    <img src="capturas/02_mapa_dijkstra_plan_cruzado.png" alt="Mapa Dijkstra y Plan Cruzado">
+    <div class="shot-caption">Fig 2. Módulo 4 – Mapa Interactivo Quito (Dijkstra + BFS + Plan Cruzado)</div>
+  </div>
+  <div class="shot-card">
+    <img src="capturas/03_mis_pases_qr_waitlist.png" alt="Mis Pases QR y Waitlist">
+    <div class="shot-caption">Fig 3. Módulo 2 – Pases QR Generados y Smart Waitlist (Max-Heap)</div>
+  </div>
+  <div class="shot-card">
+    <img src="capturas/06_local_validar_qr.png" alt="Validación QR en Caja">
+    <div class="shot-caption">Fig 4. Módulo 3 – Validación Instantánea de QR en O(1) (TablaHash)</div>
+  </div>
+  <div class="shot-card">
+    <img src="capturas/05_local_panel_rentabilidad.png" alt="Panel y Simulador de Rentabilidad">
+    <div class="shot-caption">Fig 5. Módulo 5 – Simulador de Rentabilidad y Auditoría en Memoria</div>
+  </div>
+  <div class="shot-card">
+    <img src="capturas/07_verificacion_vf01_vf06.png" alt="Verificación VF01-VF06">
+    <div class="shot-caption">Fig 6. Registro en Vivo de Casos VF01–VF06 para Defensa en Laboratorio</div>
+  </div>
+</div>
+
+<h2>8. Conclusiones y Próximos Pasos</h2>
+<ul>
+  <li><strong>Principales logros:</strong> Se consolidó una aplicación Java Swing completamente funcional con estética moderna y los 5 módulos integrados sobre estructuras de datos implementadas desde cero.</li>
+  <li><strong>Dificultades técnicas abordadas:</strong> Al poblar campañas simultáneas en los datos semilla, la regla de no traslape horario rechazaba usuarios repetidos; se resolvió aislando cohortes de usuarios por campaña y validando la prioridad con <code>ColaPrioridadMaxHeap</code>.</li>
+  <li><strong>Próximos pasos (Entrega Final):</strong> Incorporar persistencia en archivos JSON/SQLite para conservar reservas y reputación entre sesiones, y publicar el repositorio Git incremental en GitHub.</li>
+</ul>
+
+<h2>Bibliografía de Apoyo</h2>
+<ul>
+  <li>Aguas Bucheli, L. F. (2024). <em>Estructuras de Datos para Todos: Ejercicios y Teoría con Java</em>. Our Knowledge Publishing.</li>
+  <li>Aguas Bucheli, L. F. (2023). <em>Dominando la Programación Orientada a Objetos con Java en NetBeans</em>. Our Knowledge Publishing.</li>
+  <li>Aguas Bucheli, L. F. (2023). <em>Manos a la Obra: Prácticas de Laboratorio en Estructuras de Datos</em>. Our Knowledge Publishing.</li>
+  <li>Bloch, J. (2018). <em>Effective Java</em> (3rd ed.). Addison-Wesley.</li>
+  <li>Horstmann, C. S. (2018). <em>Core Java Volume I—Fundamentals</em> (11th ed.). Prentice Hall.</li>
+  <li>Sierra, K., &amp; Bates, B. (2014). <em>Head First Java</em>. O’Reilly Media.</li>
+</ul>
+
+</body>
+</html>
