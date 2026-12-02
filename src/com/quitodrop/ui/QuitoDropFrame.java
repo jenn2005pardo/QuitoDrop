@@ -23,6 +23,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -127,6 +128,13 @@ public class QuitoDropFrame extends JFrame {
     private JComboBox<CampaniaDrop> comboEventoCircuito;
     private JPanel panelTarjetasCircuito;
 
+    // Notificación WhatsApp flotante
+    private JPanel panelToastWhatsApp;
+    private JLabel lblTituloWhatsApp;
+    private JLabel lblMensajeWhatsApp;
+    private CampaniaDrop eventoAlertaWhatsApp;
+    private Timer timerOcultarWhatsApp;
+
     // Perfil & Ranking
     private JLabel lblAvatarPerfil;
     private JLabel lblNombrePerfil;
@@ -138,6 +146,9 @@ public class QuitoDropFrame extends JFrame {
     private JLabel lblKpiReputacion;
     private BarraCuposApp barraConfiabilidad;
     private JLabel lblTextoConfiabilidad;
+    private JTextField txtWhatsAppNumero;
+    private JCheckBox chkWhatsAppActivo;
+    private final Map<CategoriaDrop, JCheckBox> checksWhatsAppCat = new LinkedHashMap<>();
     private JPanel panelListaRanking;
 
     // Organizador / Admin
@@ -356,6 +367,15 @@ public class QuitoDropFrame extends JFrame {
         }
         aplicarRol(true);
         rootScreenLayout.show(rootScreenPanel, SCREEN_APP);
+        // Alerta de bienvenida WhatsApp con un evento destacado del fin de semana
+        CampaniaDrop destacado = facade.getCatalogoService().buscarPorId("DROP-01");
+        if (destacado != null && facade.getEstudianteActual().estaSuscritoACategoria(destacado.getCategoria())) {
+            mostrarAlertaWhatsApp(
+                    "Nuevo evento este finde · " + destacado.getHorarioEvento(),
+                    destacado.getTitulo() + " (" + destacado.getComercio().getNombre() + ") — Quedan "
+                            + destacado.getLote().getCuposDisponibles() + " pases VIP.",
+                    destacado);
+        }
     }
 
     private void ingresarComoOrganizador() {
@@ -509,7 +529,61 @@ public class QuitoDropFrame extends JFrame {
         hero.add(topRow, BorderLayout.NORTH);
         hero.add(saludoBox, BorderLayout.CENTER);
 
+        // Banner flotante estilo notificación de WhatsApp (oculto por defecto)
+        panelToastWhatsApp = new JPanel(new BorderLayout(12, 4)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setPaint(new GradientPaint(0, 0, new Color(7, 94, 84), getWidth(), 0, new Color(18, 140, 126)));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+                g2.dispose();
+            }
+        };
+        panelToastWhatsApp.setOpaque(false);
+        panelToastWhatsApp.setBorder(BorderFactory.createEmptyBorder(9, 14, 9, 14));
+        panelToastWhatsApp.setVisible(false);
+
+        JLabel iconoWA = new JLabel(IconosVectoriales.iconoNav("WHATSAPP", 22, new Color(37, 211, 102)));
+        JPanel textosWA = new JPanel();
+        textosWA.setOpaque(false);
+        textosWA.setLayout(new BoxLayout(textosWA, BoxLayout.Y_AXIS));
+        lblTituloWhatsApp = new JLabel("WhatsApp · QuitoDrop Alertas");
+        lblTituloWhatsApp.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblTituloWhatsApp.setForeground(new Color(167, 243, 208));
+        lblMensajeWhatsApp = new JLabel("Nuevo evento disponible cerca de ti.");
+        lblMensajeWhatsApp.setFont(TemaQuitoDrop.FUENTE_NORMAL);
+        lblMensajeWhatsApp.setForeground(Color.WHITE);
+        textosWA.add(lblTituloWhatsApp);
+        textosWA.add(lblMensajeWhatsApp);
+
+        JPanel izqWA = new JPanel(new BorderLayout(10, 0));
+        izqWA.setOpaque(false);
+        izqWA.add(iconoWA, BorderLayout.WEST);
+        izqWA.add(textosWA, BorderLayout.CENTER);
+
+        JPanel accionesWA = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
+        accionesWA.setOpaque(false);
+        JButton btnVerWA = TemaQuitoDrop.botonPill("Ver evento", new Color(37, 211, 102), new Color(6, 78, 59));
+        btnVerWA.addActionListener(e -> {
+            panelToastWhatsApp.setVisible(false);
+            if (eventoAlertaWhatsApp != null) {
+                mostrarDetalleEvento(eventoAlertaWhatsApp);
+            } else {
+                navegarA(VISTA_INICIO);
+            }
+        });
+        JButton btnCerrarWA = TemaQuitoDrop.botonPill("×", new Color(255, 255, 255, 40), Color.WHITE);
+        btnCerrarWA.addActionListener(e -> panelToastWhatsApp.setVisible(false));
+        accionesWA.add(btnVerWA);
+        accionesWA.add(btnCerrarWA);
+
+        panelToastWhatsApp.add(izqWA, BorderLayout.CENTER);
+        panelToastWhatsApp.add(accionesWA, BorderLayout.EAST);
+
         wrapper.add(hero);
+        wrapper.add(Box.createVerticalStrut(6));
+        wrapper.add(panelToastWhatsApp);
         return wrapper;
     }
 
@@ -604,6 +678,20 @@ public class QuitoDropFrame extends JFrame {
     private void mostrarMenuDemo(Component invoker) {
         JPopupMenu menu = new JPopupMenu();
 
+        JMenuItem itemWA = new JMenuItem("Enviar alerta WhatsApp (nuevo evento)");
+        itemWA.addActionListener(e -> {
+            CampaniaDrop ev = facade.getCatalogoService().buscarPorId("DROP-02");
+            if (ev == null && !facade.getCatalogoService().obtenerTodas().isEmpty()) {
+                ev = facade.getCatalogoService().obtenerTodas().get(0);
+            }
+            if (ev != null) {
+                mostrarAlertaWhatsApp(
+                        "Nuevo evento disponible · " + ev.getHorarioEvento(),
+                        ev.getTitulo() + " en " + ev.getComercio().getNombre() + " — ¡Reserva tu pase QR!",
+                        ev);
+            }
+        });
+
         JMenuItem itemPico = new JMenuItem("Simular alta demanda (llenar cupos)");
         itemPico.addActionListener(e -> {
             int n = facade.simularHoraPico();
@@ -615,6 +703,7 @@ public class QuitoDropFrame extends JFrame {
         itemInasistencia.addActionListener(e -> {
             String msg = facade.simularInasistenciaYReasignacion();
             refrescarTodo();
+            mostrarAlertaWhatsApp("Cupo reasignado desde Smart Waitlist", msg, null);
             JOptionPane.showMessageDialog(this, msg, "Smart Waitlist (Max-Heap)", JOptionPane.INFORMATION_MESSAGE);
         });
 
@@ -627,6 +716,7 @@ public class QuitoDropFrame extends JFrame {
             refrescarTodo();
         });
 
+        menu.add(itemWA);
         menu.add(itemPico);
         menu.add(itemInasistencia);
         menu.addSeparator();
@@ -634,6 +724,29 @@ public class QuitoDropFrame extends JFrame {
         menu.addSeparator();
         menu.add(itemReiniciar);
         menu.show(invoker, 0, invoker.getHeight() + 4);
+    }
+
+    private void mostrarAlertaWhatsApp(String subtitulo, String mensaje, CampaniaDrop evento) {
+        EstudianteUsuario est = facade.getEstudianteActual();
+        if (!est.isAlertasWhatsAppActivas()) {
+            return;
+        }
+        if (evento != null && !est.estaSuscritoACategoria(evento.getCategoria())) {
+            return;
+        }
+        this.eventoAlertaWhatsApp = evento;
+        lblTituloWhatsApp.setText("WhatsApp (" + est.getTelefonoWhatsApp() + ") · " + subtitulo);
+        lblMensajeWhatsApp.setText(mensaje);
+        panelToastWhatsApp.setVisible(true);
+        panelToastWhatsApp.revalidate();
+        panelToastWhatsApp.repaint();
+
+        if (timerOcultarWhatsApp != null && timerOcultarWhatsApp.isRunning()) {
+            timerOcultarWhatsApp.stop();
+        }
+        timerOcultarWhatsApp = new Timer(10000, ev -> panelToastWhatsApp.setVisible(false));
+        timerOcultarWhatsApp.setRepeats(false);
+        timerOcultarWhatsApp.start();
     }
 
     private void abrirDialogoVerificacion() {
@@ -1213,17 +1326,33 @@ public class QuitoDropFrame extends JFrame {
             JButton btnRuta = TemaQuitoDrop.botonPill("Cómo llegar (Dijkstra)", new Color(238, 242, 255), TemaQuitoDrop.INDIGO_PRIMARIO);
             btnRuta.addActionListener(e -> abrirEnMapaYCircuito(p.getCampania()));
 
+            JButton btnWhatsApp = TemaQuitoDrop.botonPill("Invitar por WhatsApp", new Color(209, 250, 229), new Color(6, 95, 70));
+            btnWhatsApp.addActionListener(e -> {
+                String msg = String.format(
+                        "¡Vamos juntos a %s! (%s en %s)\nYa aseguré mi pase QR (%s) en QuitoDrop Eventos.",
+                        p.getCampania().getTitulo(), p.getCampania().getHorarioEvento(),
+                        p.getCampania().getComercio().getNombre(), p.getToken());
+                JOptionPane.showMessageDialog(this, msg, "Mensaje listo para WhatsApp", JOptionPane.INFORMATION_MESSAGE);
+            });
+
             JButton btnCancelar = TemaQuitoDrop.botonPill(
-                    "No podré ir · liberar cupo", new Color(254, 226, 226), TemaQuitoDrop.CORAL_URGENCIA);
+                    "Liberar cupo", new Color(254, 226, 226), TemaQuitoDrop.CORAL_URGENCIA);
             btnCancelar.addActionListener(e -> {
                 PaseQR promovido = facade.getReservasService().cancelarYPromover(p.getToken(), LocalDateTime.now());
                 refrescarTodo();
                 String msg = promovido != null
                         ? "Cupo liberado y reasignado automáticamente por Max-Heap a " + promovido.getEstudiante().getNombre()
                         : "Cupo liberado y devuelto al evento.";
+                if (promovido != null) {
+                    mostrarAlertaWhatsApp("Cupo liberado en Waitlist",
+                            "¡Buenas noticias! " + promovido.getEstudiante().getNombre()
+                                    + " recibió el pase " + promovido.getToken() + " para " + p.getCampania().getTitulo(),
+                            p.getCampania());
+                }
                 JOptionPane.showMessageDialog(this, msg, "Cupo Liberado", JOptionPane.INFORMATION_MESSAGE);
             });
             btns.add(btnRuta);
+            btns.add(btnWhatsApp);
             btns.add(btnCancelar);
             info.add(Box.createVerticalStrut(8));
             info.add(btns);
@@ -1407,6 +1536,63 @@ public class QuitoDropFrame extends JFrame {
         headerPerfil.add(kpis, BorderLayout.CENTER);
         headerPerfil.add(barraBox, BorderLayout.SOUTH);
 
+        // Card intermedia: Preferencias de Alertas por WhatsApp
+        PanelTarjeta cardWA = new PanelTarjeta();
+        cardWA.setLayout(new BorderLayout(12, 8));
+
+        JPanel filaWA = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
+        filaWA.setOpaque(false);
+        JLabel icoW = new JLabel(IconosVectoriales.iconoNav("WHATSAPP", 18, new Color(18, 140, 126)));
+        JLabel titWA = new JLabel("Alertas por WhatsApp:");
+        titWA.setFont(TemaQuitoDrop.FUENTE_NEGRITA);
+        txtWhatsAppNumero = new JTextField("+593 99 412 8830", 14);
+        chkWhatsAppActivo = new JCheckBox("Activar notificaciones", true);
+        chkWhatsAppActivo.setOpaque(false);
+        chkWhatsAppActivo.addActionListener(e -> {
+            facade.getEstudianteActual().setAlertasWhatsAppActivas(chkWhatsAppActivo.isSelected());
+            facade.getEstudianteActual().setTelefonoWhatsApp(txtWhatsAppNumero.getText());
+        });
+
+        JButton btnGuardarWA = TemaQuitoDrop.botonPill("Probar alerta WhatsApp", new Color(209, 250, 229), new Color(6, 95, 70));
+        btnGuardarWA.addActionListener(e -> {
+            facade.getEstudianteActual().setTelefonoWhatsApp(txtWhatsAppNumero.getText());
+            facade.getEstudianteActual().setAlertasWhatsAppActivas(true);
+            chkWhatsAppActivo.setSelected(true);
+            CampaniaDrop ev = facade.getCatalogoService().buscarPorId("DROP-01");
+            mostrarAlertaWhatsApp(
+                    "Alerta de prueba · " + (ev != null ? ev.getHorarioEvento() : "Fin de semana"),
+                    ev != null ? ev.getTitulo() + " (" + ev.getLote().getCuposDisponibles() + " pases disponibles)" : "¡Alertas WhatsApp activas!",
+                    ev);
+        });
+
+        filaWA.add(icoW);
+        filaWA.add(titWA);
+        filaWA.add(txtWhatsAppNumero);
+        filaWA.add(chkWhatsAppActivo);
+        filaWA.add(btnGuardarWA);
+
+        JPanel catsWA = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        catsWA.setOpaque(false);
+        catsWA.add(new JLabel("Categorías suscritas:"));
+        for (CategoriaDrop cat : CategoriaDrop.values()) {
+            JCheckBox chk = new JCheckBox(cat.getEtiqueta(), true);
+            chk.setOpaque(false);
+            chk.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
+            chk.addActionListener(e -> facade.getEstudianteActual().toggleCategoriaAlerta(cat, chk.isSelected()));
+            checksWhatsAppCat.put(cat, chk);
+            catsWA.add(chk);
+        }
+
+        cardWA.add(filaWA, BorderLayout.NORTH);
+        cardWA.add(catsWA, BorderLayout.SOUTH);
+
+        JPanel zonaSuperior = new JPanel();
+        zonaSuperior.setOpaque(false);
+        zonaSuperior.setLayout(new BoxLayout(zonaSuperior, BoxLayout.Y_AXIS));
+        zonaSuperior.add(headerPerfil);
+        zonaSuperior.add(Box.createVerticalStrut(10));
+        zonaSuperior.add(cardWA);
+
         panelListaRanking = new JPanel();
         panelListaRanking.setOpaque(false);
         panelListaRanking.setLayout(new BoxLayout(panelListaRanking, BoxLayout.Y_AXIS));
@@ -1416,7 +1602,7 @@ public class QuitoDropFrame extends JFrame {
         scrollRank.setOpaque(false);
         scrollRank.getViewport().setOpaque(false);
 
-        panel.add(headerPerfil, BorderLayout.NORTH);
+        panel.add(zonaSuperior, BorderLayout.NORTH);
         panel.add(scrollRank, BorderLayout.CENTER);
         return panel;
     }
@@ -1883,6 +2069,12 @@ public class QuitoDropFrame extends JFrame {
                 "Puntaje en Smart Waitlist: %d / %d pts  ·  Inasistencias consecutivas: %d / 3 (2 consecutivas degradan prioridad 7 días)",
                 est.getPrioridadEfectiva(ahora), EstudianteUsuario.REPUTACION_MAXIMA, est.getInasistenciasConsecutivas()));
 
+        txtWhatsAppNumero.setText(est.getTelefonoWhatsApp());
+        chkWhatsAppActivo.setSelected(est.isAlertasWhatsAppActivas());
+        for (Map.Entry<CategoriaDrop, JCheckBox> entry : checksWhatsAppCat.entrySet()) {
+            entry.getValue().setSelected(est.estaSuscritoACategoria(entry.getKey()));
+        }
+
         panelListaRanking.removeAll();
         List<EstudianteUsuario> ranking = facade.getReputacionService().obtenerRankingVIP(facade.getEstudiantes());
         int pos = 1;
@@ -2043,8 +2235,10 @@ public class QuitoDropFrame extends JFrame {
 
             refrescarTodo();
             String txtPrecio = creado.esGratuito() ? "Gratuito" : "$" + creado.getPrecioConPase();
+            mostrarAlertaWhatsApp("Nuevo evento publicado · Notificado a suscriptores",
+                    creado.getTitulo() + " (" + txtPrecio + " · " + creado.getLote().getCapacidadMaxima() + " pases VIP)", creado);
             JOptionPane.showMessageDialog(this,
-                    "Evento publicado en ArbolBST: " + creado.getTitulo() + " (" + txtPrecio + ")",
+                    "Evento publicado en ArbolBST y alerta WhatsApp enviada: " + creado.getTitulo() + " (" + txtPrecio + ")",
                     "Evento Publicado", JOptionPane.INFORMATION_MESSAGE);
             navegarA(VISTA_ORG_EVENTOS);
         } catch (Exception ex) {

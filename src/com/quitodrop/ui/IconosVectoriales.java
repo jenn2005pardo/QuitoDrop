@@ -134,6 +134,11 @@ public final class IconosVectoriales {
                         g2.drawLine(size / 2, 6, size / 2, size - 6);
                         g2.drawLine(6, size / 2, size - 6, size / 2);
                     }
+                    case "WHATSAPP" -> {
+                        g2.drawOval(2, 2, size - 4, size - 5);
+                        g2.fillPolygon(new int[]{4, 3, 8}, new int[]{size - 6, size - 2, size - 4}, 3);
+                        g2.drawArc(5, 5, size - 10, size - 11, 200, 140);
+                    }
                     default -> g2.drawOval(3, 3, size - 6, size - 6);
                 }
                 g2.dispose();
