@@ -100,7 +100,7 @@
 
 ![Agenda Eventos Quito](capturas/01_inicio_flash_drops.png)
 ![Mapa Dijkstra y Circuito Multi-Evento](capturas/02_mapa_dijkstra_plan_cruzado.png)
-![Mis Pases QR y Waitlist](capturas/03_mis_pases_qr_waitlist.png)
+![Mis Eventos Activos, QR y Waitlist](capturas/03_mis_pases_qr_waitlist.png)
 ![Panel Organizador y Viabilidad](capturas/05_local_panel_rentabilidad.png)
 ![Validación QR O(1)](capturas/06_local_validar_qr.png)
 ![Casos VF01-VF06](capturas/07_verificacion_vf01_vf06.png)

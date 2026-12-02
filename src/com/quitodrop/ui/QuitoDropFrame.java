@@ -48,6 +48,7 @@ import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
@@ -59,30 +60,44 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Interfaz estilo app moderna para eventos en Quito (Fin de semana 4-6 diciembre · Fiestas de Quito).
- * Incluye tarjetas con fotos reales, reserva de pases QR, Smart Waitlist, mapa Dijkstra/BFS y verificación.
+ * Interfaz estilo app moderna para QuitoDrop Eventos.
+ * Arranca con pantalla de ingreso (Asistente u Organizador), incluye sección "Mis eventos"
+ * para ambos roles, perfil completo, mapa interactivo Dijkstra/BFS y verificación Progreso 2.
  */
 public class QuitoDropFrame extends JFrame {
 
+    private static final String SCREEN_LOGIN = "SCREEN_LOGIN";
+    private static final String SCREEN_APP = "SCREEN_APP";
+
     private static final String VISTA_INICIO = "INICIO";
+    private static final String VISTA_MIS_EVENTOS = "MIS_EVENTOS";
     private static final String VISTA_MAPA = "MAPA";
-    private static final String VISTA_PASES = "PASES";
     private static final String VISTA_PERFIL = "PERFIL";
-    private static final String VISTA_LOCAL_PANEL = "LOCAL_PANEL";
-    private static final String VISTA_LOCAL_QR = "LOCAL_QR";
-    private static final String VISTA_LOCAL_CREAR = "LOCAL_CREAR";
+    private static final String VISTA_ORG_PANEL = "ORG_PANEL";
+    private static final String VISTA_ORG_EVENTOS = "ORG_EVENTOS";
+    private static final String VISTA_ORG_QR = "ORG_QR";
+    private static final String VISTA_ORG_CREAR = "ORG_CREAR";
 
     private final QuitoDropFacade facade;
+
+    private CardLayout rootScreenLayout;
+    private JPanel rootScreenPanel;
 
     private boolean modoAsistente = true;
     private String vistaActual = VISTA_INICIO;
     private CategoriaDrop categoriaSeleccionada = null;
+    private String filtroMisEventos = "TODOS"; // TODOS, ACTIVOS, WAITLIST, HISTORIAL
 
     private CardLayout contenidoCardLayout;
     private JPanel panelContenido;
     private CardLayout navInferiorLayout;
     private JPanel panelNavInferior;
     private final Map<String, JButton> botonesNav = new LinkedHashMap<>();
+
+    // Pantalla de ingreso inicial
+    private JComboBox<EstudianteUsuario> comboLoginEstudiante;
+    private JComboBox<String> comboLoginZona;
+    private JComboBox<ComercioOrganizador> comboLoginOrganizador;
 
     // Cabecera Hero
     private JLabel lblSaludoHero;
@@ -91,12 +106,17 @@ public class QuitoDropFrame extends JFrame {
     private JComboBox<String> comboZona;
     private JButton btnModoRol;
 
-    // Inicio
+    // Inicio (Explorar Eventos)
     private final Map<String, JButton> botonesCategoria = new LinkedHashMap<>();
     private JComboBox<CriterioOrden> comboOrden;
     private JSpinner spinnerPrecioMax;
     private JPanel gridEventos;
     private JLabel lblTituloFeed;
+
+    // Mis Eventos (Asistente)
+    private final Map<String, JButton> botonesFiltroMisEventos = new LinkedHashMap<>();
+    private JPanel gridMisEventos;
+    private JLabel lblResumenMisEventos;
 
     // Mapa & Circuito Multi-Evento
     private MapaGrafoPanel mapaGrafoPanel;
@@ -107,21 +127,23 @@ public class QuitoDropFrame extends JFrame {
     private JComboBox<CampaniaDrop> comboEventoCircuito;
     private JPanel panelTarjetasCircuito;
 
-    // Mis Pases & Waitlist
-    private JPanel panelListaPases;
-    private JPanel panelListaWaitlist;
-
     // Perfil & Ranking
     private JLabel lblAvatarPerfil;
     private JLabel lblNombrePerfil;
+    private JLabel lblSubPerfil;
+    private JLabel lblBadgeEstadoPerfil;
+    private JLabel lblKpiActivos;
+    private JLabel lblKpiAsistidos;
     private JLabel lblKpiAhorro;
     private JLabel lblKpiReputacion;
-    private JLabel lblKpiFaltas;
+    private BarraCuposApp barraConfiabilidad;
+    private JLabel lblTextoConfiabilidad;
     private JPanel panelListaRanking;
 
     // Organizador / Admin
     private JComboBox<ComercioOrganizador> comboOrganizador;
     private JPanel panelKpisOrganizador;
+    private JPanel gridEventosOrganizador;
     private JTextField txtSimCosto;
     private JTextField txtSimPrecioNormal;
     private JTextField txtSimDescuento;
@@ -147,14 +169,13 @@ public class QuitoDropFrame extends JFrame {
         this.facade = facade;
         configurarVentana();
         construirInterfaz();
-        navegarA(VISTA_INICIO);
         refrescarTodo();
 
         Timer timer = new Timer(8000, e -> {
             if (VISTA_INICIO.equals(vistaActual)) {
                 refrescarCatalogo();
-            } else if (VISTA_PASES.equals(vistaActual)) {
-                refrescarMisPases();
+            } else if (VISTA_MIS_EVENTOS.equals(vistaActual)) {
+                refrescarMisEventos();
             }
         });
         timer.start();
@@ -163,33 +184,232 @@ public class QuitoDropFrame extends JFrame {
     private void configurarVentana() {
         setTitle("QuitoDrop Eventos — Agenda Fin de Semana Quito (4–6 Dic)");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1140, 860);
-        setMinimumSize(new Dimension(960, 700));
+        setSize(1160, 870);
+        setMinimumSize(new Dimension(980, 720));
         setLocationRelativeTo(null);
     }
 
     private void construirInterfaz() {
-        PanelFondoPastel root = new PanelFondoPastel();
-        root.setLayout(new BorderLayout(0, 10));
-        root.setBorder(BorderFactory.createEmptyBorder(12, 18, 12, 18));
-        setContentPane(root);
+        rootScreenLayout = new CardLayout();
+        rootScreenPanel = new JPanel(rootScreenLayout);
+        setContentPane(rootScreenPanel);
 
-        root.add(construirHeroHeader(), BorderLayout.NORTH);
+        rootScreenPanel.add(construirPantallaIngreso(), SCREEN_LOGIN);
+        rootScreenPanel.add(construirPantallaPrincipalApp(), SCREEN_APP);
+
+        rootScreenLayout.show(rootScreenPanel, SCREEN_LOGIN);
+    }
+
+    // ==================== PANTALLA DE INGRESO (ASISTENTE / ORGANIZADOR) ====================
+
+    private JPanel construirPantallaIngreso() {
+        PanelFondoPastel bg = new PanelFondoPastel();
+        bg.setLayout(new GridBagLayout());
+
+        JPanel contenedor = new JPanel();
+        contenedor.setOpaque(false);
+        contenedor.setLayout(new BoxLayout(contenedor, BoxLayout.Y_AXIS));
+        contenedor.setPreferredSize(new Dimension(880, 560));
+
+        // Hero superior de bienvenida
+        JPanel heroBienvenida = new JPanel(new BorderLayout(16, 8)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setPaint(new GradientPaint(0, 0, TemaQuitoDrop.INDIGO_PRIMARIO, getWidth(), getHeight(), TemaQuitoDrop.VIOLETA_ACENTO));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        heroBienvenida.setOpaque(false);
+        heroBienvenida.setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
+        heroBienvenida.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
+
+        JPanel marcaRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        marcaRow.setOpaque(false);
+        JLabel badge = TemaQuitoDrop.crearPill("qd", new Color(255, 107, 74), Color.WHITE);
+        badge.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        JLabel tit = new JLabel("quitodrop eventos");
+        tit.setFont(new Font("Segoe UI", Font.BOLD, 26));
+        tit.setForeground(Color.WHITE);
+        marcaRow.add(badge);
+        marcaRow.add(tit);
+
+        JLabel sub = new JLabel("Bienvenido a la agenda cultural y musical de Quito (4–6 de diciembre) · Elige cómo deseas ingresar");
+        sub.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        sub.setForeground(new Color(224, 231, 255));
+
+        heroBienvenida.add(marcaRow, BorderLayout.NORTH);
+        heroBienvenida.add(sub, BorderLayout.SOUTH);
+
+        // Dos tarjetas de ingreso: Asistente vs Organizador
+        JPanel tarjetasRol = new JPanel(new GridLayout(1, 2, 20, 0));
+        tarjetasRol.setOpaque(false);
+
+        // Tarjeta 1: Asistente
+        PanelTarjeta cardAsistente = new PanelTarjeta();
+        cardAsistente.setLayout(new BoxLayout(cardAsistente, BoxLayout.Y_AXIS));
+
+        JLabel pillAsis = TemaQuitoDrop.crearPill("MODO ASISTENTE", new Color(238, 242, 255), TemaQuitoDrop.INDIGO_PRIMARIO);
+        pillAsis.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel titAsis = new JLabel("Explorar y Reservar Eventos");
+        titAsis.setFont(TemaQuitoDrop.FUENTE_TITULO);
+        titAsis.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel descAsis = new JLabel("<html><body style='width:275px;color:#64748B'>Descubre conciertos, teatro y festivales en Quito, reserva entradas QR prioritarias, revisa tus eventos activos y calcula rutas óptimas.</body></html>");
+        descAsis.setFont(TemaQuitoDrop.FUENTE_NORMAL);
+        descAsis.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        comboLoginEstudiante = new JComboBox<>();
+        for (int i = 0; i < Math.min(5, facade.getEstudiantes().size()); i++) {
+            comboLoginEstudiante.addItem(facade.getEstudiantes().get(i));
+        }
+        comboLoginEstudiante.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        comboLoginEstudiante.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        comboLoginZona = new JComboBox<>(new String[]{"UDLA Granados", "UDLA Park", "Ágora CCE", "Centro Histórico"});
+        comboLoginZona.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        comboLoginZona.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JButton btnEntrarAsistente = TemaQuitoDrop.botonGradiente("Ingresar como Asistente");
+        btnEntrarAsistente.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        btnEntrarAsistente.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnEntrarAsistente.addActionListener(e -> ingresarComoAsistente());
+
+        cardAsistente.add(pillAsis);
+        cardAsistente.add(Box.createVerticalStrut(10));
+        cardAsistente.add(titAsis);
+        cardAsistente.add(Box.createVerticalStrut(6));
+        cardAsistente.add(descAsis);
+        cardAsistente.add(Box.createVerticalStrut(16));
+        cardAsistente.add(new JLabel("Tu perfil de estudiante / asistente:"));
+        cardAsistente.add(Box.createVerticalStrut(4));
+        cardAsistente.add(comboLoginEstudiante);
+        cardAsistente.add(Box.createVerticalStrut(10));
+        cardAsistente.add(new JLabel("Tu punto de partida en Quito:"));
+        cardAsistente.add(Box.createVerticalStrut(4));
+        cardAsistente.add(comboLoginZona);
+        cardAsistente.add(Box.createVerticalGlue());
+        cardAsistente.add(Box.createVerticalStrut(16));
+        cardAsistente.add(btnEntrarAsistente);
+
+        // Tarjeta 2: Organizador
+        PanelTarjeta cardOrg = new PanelTarjeta();
+        cardOrg.setLayout(new BoxLayout(cardOrg, BoxLayout.Y_AXIS));
+
+        JLabel pillOrg = TemaQuitoDrop.crearPill("MODO ORGANIZADOR", new Color(209, 250, 229), TemaQuitoDrop.ESMERALDA_EXITO);
+        pillOrg.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel titOrg = new JLabel("Gestionar Eventos y Pases QR");
+        titOrg.setFont(TemaQuitoDrop.FUENTE_TITULO);
+        titOrg.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel descOrg = new JLabel("<html><body style='width:275px;color:#64748B'>Publica nuevos eventos en la agenda, revisa tus eventos activos y listas de espera, valida entradas QR en puerta en O(1) y simula viabilidad.</body></html>");
+        descOrg.setFont(TemaQuitoDrop.FUENTE_NORMAL);
+        descOrg.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        comboLoginOrganizador = new JComboBox<>();
+        for (ComercioOrganizador org : facade.getComercios()) {
+            comboLoginOrganizador.addItem(org);
+        }
+        comboLoginOrganizador.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        comboLoginOrganizador.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JButton btnEntrarOrganizador = TemaQuitoDrop.botonPill("Ingresar como Organizador", TemaQuitoDrop.NAVY_PILL, Color.WHITE);
+        btnEntrarOrganizador.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        btnEntrarOrganizador.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnEntrarOrganizador.addActionListener(e -> ingresarComoOrganizador());
+
+        cardOrg.add(pillOrg);
+        cardOrg.add(Box.createVerticalStrut(10));
+        cardOrg.add(titOrg);
+        cardOrg.add(Box.createVerticalStrut(6));
+        cardOrg.add(descOrg);
+        cardOrg.add(Box.createVerticalStrut(16));
+        cardOrg.add(new JLabel("Recinto u organizador cultural:"));
+        cardOrg.add(Box.createVerticalStrut(4));
+        cardOrg.add(comboLoginOrganizador);
+        cardOrg.add(Box.createVerticalGlue());
+        cardOrg.add(Box.createVerticalStrut(16));
+        cardOrg.add(btnEntrarOrganizador);
+
+        tarjetasRol.add(cardAsistente);
+        tarjetasRol.add(cardOrg);
+
+        contenedor.add(heroBienvenida);
+        contenedor.add(Box.createVerticalStrut(20));
+        contenedor.add(tarjetasRol);
+
+        bg.add(contenedor);
+        return bg;
+    }
+
+    private void ingresarComoAsistente() {
+        EstudianteUsuario est = (EstudianteUsuario) comboLoginEstudiante.getSelectedItem();
+        if (est != null) {
+            facade.setEstudianteActual(est);
+            comboUsuarioActivo.setSelectedItem(est);
+        }
+        String zonaSel = (String) comboLoginZona.getSelectedItem();
+        if (zonaSel != null) {
+            comboZona.setSelectedItem(zonaSel);
+            facade.getEstudianteActual().setNodoSectorId(resolverNodoZona(zonaSel));
+        }
+        aplicarRol(true);
+        rootScreenLayout.show(rootScreenPanel, SCREEN_APP);
+    }
+
+    private void ingresarComoOrganizador() {
+        ComercioOrganizador org = (ComercioOrganizador) comboLoginOrganizador.getSelectedItem();
+        if (org != null) {
+            facade.setComercioActual(org);
+            comboOrganizador.setSelectedItem(org);
+        }
+        aplicarRol(false);
+        rootScreenLayout.show(rootScreenPanel, SCREEN_APP);
+    }
+
+    /**
+     * Permite saltar directamente a la app (útil en pruebas o cambio rápido de pantalla).
+     */
+    public void mostrarPantallaPrincipal() {
+        rootScreenLayout.show(rootScreenPanel, SCREEN_APP);
+    }
+
+    private String resolverNodoZona(String zona) {
+        return switch (zona) {
+            case "UDLA Park" -> "N_UDLA_PARK";
+            case "Ágora CCE" -> "N_CCE";
+            case "Centro Histórico" -> "N_SUCRE";
+            default -> "N_UDLA_GRANADOS";
+        };
+    }
+
+    // ==================== PANTALLA PRINCIPAL DE LA APP ====================
+
+    private JPanel construirPantallaPrincipalApp() {
+        PanelFondoPastel appPanel = new PanelFondoPastel();
+        appPanel.setLayout(new BorderLayout(0, 10));
+        appPanel.setBorder(BorderFactory.createEmptyBorder(12, 18, 12, 18));
+
+        appPanel.add(construirHeroHeader(), BorderLayout.NORTH);
 
         contenidoCardLayout = new CardLayout();
         panelContenido = new JPanel(contenidoCardLayout);
         panelContenido.setOpaque(false);
 
         panelContenido.add(construirVistaInicio(), VISTA_INICIO);
+        panelContenido.add(construirVistaMisEventos(), VISTA_MIS_EVENTOS);
         panelContenido.add(construirVistaMapa(), VISTA_MAPA);
-        panelContenido.add(construirVistaMisPases(), VISTA_PASES);
         panelContenido.add(construirVistaPerfil(), VISTA_PERFIL);
-        panelContenido.add(construirVistaOrganizadorPanel(), VISTA_LOCAL_PANEL);
-        panelContenido.add(construirVistaValidarQR(), VISTA_LOCAL_QR);
-        panelContenido.add(construirVistaCrearEvento(), VISTA_LOCAL_CREAR);
 
-        root.add(panelContenido, BorderLayout.CENTER);
-        root.add(construirDockInferior(), BorderLayout.SOUTH);
+        panelContenido.add(construirVistaOrganizadorPanel(), VISTA_ORG_PANEL);
+        panelContenido.add(construirVistaOrganizadorMisEventos(), VISTA_ORG_EVENTOS);
+        panelContenido.add(construirVistaValidarQR(), VISTA_ORG_QR);
+        panelContenido.add(construirVistaCrearEvento(), VISTA_ORG_CREAR);
+
+        appPanel.add(panelContenido, BorderLayout.CENTER);
+        appPanel.add(construirDockInferior(), BorderLayout.SOUTH);
+        return appPanel;
     }
 
     private JPanel construirHeroHeader() {
@@ -244,18 +464,17 @@ public class QuitoDropFrame extends JFrame {
         comboZona = new JComboBox<>(new String[]{"UDLA Granados", "UDLA Park", "Ágora CCE", "Centro Histórico"});
         comboZona.addActionListener(e -> {
             String sel = (String) comboZona.getSelectedItem();
-            String nodo = switch (sel) {
-                case "UDLA Park" -> "N_UDLA_PARK";
-                case "Ágora CCE" -> "N_CCE";
-                case "Centro Histórico" -> "N_SUCRE";
-                default -> "N_UDLA_GRANADOS";
-            };
-            facade.getEstudianteActual().setNodoSectorId(nodo);
-            refrescarTodo();
+            if (sel != null) {
+                facade.getEstudianteActual().setNodoSectorId(resolverNodoZona(sel));
+                refrescarTodo();
+            }
         });
 
         btnModoRol = TemaQuitoDrop.botonPill("Modo Organizador", new Color(255, 255, 255, 235), TemaQuitoDrop.INDIGO_PRIMARIO);
-        btnModoRol.addActionListener(e -> alternarModoRol());
+        btnModoRol.addActionListener(e -> aplicarRol(!modoAsistente));
+
+        JButton btnCambiarAcceso = TemaQuitoDrop.botonPill("Inicio / Ingreso", new Color(255, 255, 255, 45), Color.WHITE);
+        btnCambiarAcceso.addActionListener(e -> rootScreenLayout.show(rootScreenPanel, SCREEN_LOGIN));
 
         JButton btnDemo = TemaQuitoDrop.botonPill("Demo & Progreso 2", TemaQuitoDrop.NAVY_PILL, Color.WHITE);
         btnDemo.addActionListener(e -> mostrarMenuDemo(btnDemo));
@@ -263,6 +482,7 @@ public class QuitoDropFrame extends JFrame {
         controles.add(comboUsuarioActivo);
         controles.add(comboZona);
         controles.add(btnModoRol);
+        controles.add(btnCambiarAcceso);
         controles.add(btnDemo);
 
         topRow.add(marca, BorderLayout.WEST);
@@ -289,26 +509,7 @@ public class QuitoDropFrame extends JFrame {
         hero.add(topRow, BorderLayout.NORTH);
         hero.add(saludoBox, BorderLayout.CENTER);
 
-        JPanel aviso = new JPanel(new BorderLayout()) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(TemaQuitoDrop.AMBAR_BANNER_BG);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
-                g2.dispose();
-            }
-        };
-        aviso.setOpaque(false);
-        aviso.setBorder(BorderFactory.createEmptyBorder(7, 14, 7, 14));
-        JLabel lblAviso = new JLabel("Agenda Fin de Semana Quito (4–6 dic 2026) · Quitofest, Teatros Municipales, Desfile Norte y Museos con TablaHash, Max-Heap, ArbolBST y Dijkstra.");
-        lblAviso.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
-        lblAviso.setForeground(TemaQuitoDrop.AMBAR_BANNER_FG);
-        aviso.add(lblAviso, BorderLayout.CENTER);
-
         wrapper.add(hero);
-        wrapper.add(Box.createVerticalStrut(8));
-        wrapper.add(aviso);
         return wrapper;
     }
 
@@ -336,16 +537,17 @@ public class QuitoDropFrame extends JFrame {
 
         JPanel dockAsistente = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 2));
         dockAsistente.setOpaque(false);
-        dockAsistente.add(crearBotonNav(VISTA_INICIO, "Eventos", "INICIO"));
+        dockAsistente.add(crearBotonNav(VISTA_INICIO, "Explorar", "INICIO"));
+        dockAsistente.add(crearBotonNav(VISTA_MIS_EVENTOS, "Mis eventos", "PASES"));
         dockAsistente.add(crearBotonNav(VISTA_MAPA, "Mapa", "MAPA"));
-        dockAsistente.add(crearBotonNav(VISTA_PASES, "Mis pases", "PASES"));
-        dockAsistente.add(crearBotonNav(VISTA_PERFIL, "Perfil", "PERFIL"));
+        dockAsistente.add(crearBotonNav(VISTA_PERFIL, "Mi perfil", "PERFIL"));
 
         JPanel dockOrganizador = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 2));
         dockOrganizador.setOpaque(false);
-        dockOrganizador.add(crearBotonNav(VISTA_LOCAL_PANEL, "Panel", "PANEL"));
-        dockOrganizador.add(crearBotonNav(VISTA_LOCAL_QR, "Validar QR", "QR"));
-        dockOrganizador.add(crearBotonNav(VISTA_LOCAL_CREAR, "Publicar evento", "CREAR"));
+        dockOrganizador.add(crearBotonNav(VISTA_ORG_PANEL, "Panel", "PANEL"));
+        dockOrganizador.add(crearBotonNav(VISTA_ORG_EVENTOS, "Mis eventos", "PASES"));
+        dockOrganizador.add(crearBotonNav(VISTA_ORG_QR, "Validar QR", "QR"));
+        dockOrganizador.add(crearBotonNav(VISTA_ORG_CREAR, "Publicar evento", "CREAR"));
 
         panelNavInferior.add(dockAsistente, "ASISTENTE");
         panelNavInferior.add(dockOrganizador, "ORGANIZADOR");
@@ -370,8 +572,10 @@ public class QuitoDropFrame extends JFrame {
         return btn;
     }
 
-    private void alternarModoRol() {
-        modoAsistente = !modoAsistente;
+    private void aplicarRol(boolean comoAsistente) {
+        modoAsistente = comoAsistente;
+        comboUsuarioActivo.setVisible(comoAsistente);
+        comboZona.setVisible(comoAsistente);
         if (modoAsistente) {
             btnModoRol.setText("Modo Organizador");
             navInferiorLayout.show(panelNavInferior, "ASISTENTE");
@@ -379,7 +583,7 @@ public class QuitoDropFrame extends JFrame {
         } else {
             btnModoRol.setText("Modo Asistente");
             navInferiorLayout.show(panelNavInferior, "ORGANIZADOR");
-            navegarA(VISTA_LOCAL_PANEL);
+            navegarA(VISTA_ORG_PANEL);
         }
     }
 
@@ -440,7 +644,7 @@ public class QuitoDropFrame extends JFrame {
         dialogo.setVisible(true);
     }
 
-    // ==================== INICIO (EVENTOS QUITO) ====================
+    // ==================== INICIO (EXPLORAR EVENTOS) ====================
 
     private JPanel construirVistaInicio() {
         JPanel panel = new JPanel(new BorderLayout(0, 10));
@@ -673,11 +877,18 @@ public class QuitoDropFrame extends JFrame {
         acciones.setOpaque(false);
         acciones.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JButton btnReservar = c.getLote().estaAgotado()
-                ? TemaQuitoDrop.botonPill("Unirme a la lista de espera", TemaQuitoDrop.AMBAR_ALERTA, Color.WHITE)
-                : TemaQuitoDrop.botonGradiente("Reservar mi entrada");
-        btnReservar.setEnabled(c.getEstado() == EstadoCampania.ACTIVA || c.getEstado() == EstadoCampania.AGOTADA);
-        btnReservar.addActionListener(e -> ejecutarReservaConCelebracion(c));
+        boolean yaTienePase = c.getLote().tienePaseActivo(facade.getEstudianteActual().getId());
+        JButton btnReservar;
+        if (yaTienePase) {
+            btnReservar = TemaQuitoDrop.botonPill("Ya reservado · Ver en Mis eventos", new Color(209, 250, 229), TemaQuitoDrop.ESMERALDA_EXITO);
+            btnReservar.addActionListener(e -> navegarA(VISTA_MIS_EVENTOS));
+        } else {
+            btnReservar = c.getLote().estaAgotado()
+                    ? TemaQuitoDrop.botonPill("Unirme a la lista de espera", TemaQuitoDrop.AMBAR_ALERTA, Color.WHITE)
+                    : TemaQuitoDrop.botonGradiente("Reservar mi entrada");
+            btnReservar.setEnabled(c.getEstado() == EstadoCampania.ACTIVA || c.getEstado() == EstadoCampania.AGOTADA);
+            btnReservar.addActionListener(e -> ejecutarReservaConCelebracion(c));
+        }
 
         JButton btnMapa = TemaQuitoDrop.botonPill("Mapa", new Color(238, 242, 255), TemaQuitoDrop.INDIGO_PRIMARIO);
         btnMapa.addActionListener(e -> abrirEnMapaYCircuito(c));
@@ -846,10 +1057,10 @@ public class QuitoDropFrame extends JFrame {
             card.add(Box.createVerticalStrut(6));
             card.add(lblHint);
 
-            JButton btnVerPases = TemaQuitoDrop.botonGradiente("Ver mi pase QR");
+            JButton btnVerPases = TemaQuitoDrop.botonGradiente("Ver en Mis eventos");
             btnVerPases.addActionListener(ev -> {
                 cele.dispose();
-                navegarA(VISTA_PASES);
+                navegarA(VISTA_MIS_EVENTOS);
             });
 
             bg.add(card, BorderLayout.CENTER);
@@ -858,8 +1069,169 @@ public class QuitoDropFrame extends JFrame {
             cele.setVisible(true);
         } else {
             JOptionPane.showMessageDialog(this, res.getMensaje(), "Smart Waitlist (Max-Heap)", JOptionPane.INFORMATION_MESSAGE);
-            navegarA(VISTA_PASES);
+            navegarA(VISTA_MIS_EVENTOS);
         }
+    }
+
+    // ==================== MIS EVENTOS (ASISTENTE) ====================
+
+    private JPanel construirVistaMisEventos() {
+        JPanel panel = new JPanel(new BorderLayout(0, 12));
+        panel.setOpaque(false);
+
+        PanelTarjeta top = new PanelTarjeta();
+        top.setLayout(new BorderLayout(10, 6));
+
+        JPanel filtros = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        filtros.setOpaque(false);
+        filtros.add(crearChipMisEventos("TODOS", "Todos"));
+        filtros.add(crearChipMisEventos("ACTIVOS", "Activos (QR)"));
+        filtros.add(crearChipMisEventos("WAITLIST", "En lista de espera"));
+        filtros.add(crearChipMisEventos("HISTORIAL", "Historial / Canjeados"));
+
+        lblResumenMisEventos = new JLabel();
+        lblResumenMisEventos.setFont(TemaQuitoDrop.FUENTE_NEGRITA);
+        lblResumenMisEventos.setForeground(TemaQuitoDrop.INDIGO_PRIMARIO);
+
+        top.add(filtros, BorderLayout.WEST);
+        top.add(lblResumenMisEventos, BorderLayout.EAST);
+
+        gridMisEventos = new JPanel();
+        gridMisEventos.setOpaque(false);
+        gridMisEventos.setLayout(new BoxLayout(gridMisEventos, BoxLayout.Y_AXIS));
+
+        JScrollPane scroll = new JScrollPane(gridMisEventos);
+        scroll.setBorder(null);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.getVerticalScrollBar().setUnitIncrement(18);
+
+        panel.add(top, BorderLayout.NORTH);
+        panel.add(scroll, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JButton crearChipMisEventos(String clave, String texto) {
+        boolean esTodos = "TODOS".equals(clave);
+        JButton btn = TemaQuitoDrop.botonPill(
+                texto,
+                esTodos ? TemaQuitoDrop.NAVY_PILL : new Color(241, 245, 249),
+                esTodos ? Color.WHITE : TemaQuitoDrop.TEXTO_OSCURO);
+        btn.addActionListener(e -> {
+            this.filtroMisEventos = clave;
+            for (Map.Entry<String, JButton> entry : botonesFiltroMisEventos.entrySet()) {
+                boolean activo = entry.getKey().equals(clave);
+                entry.getValue().setBackground(activo ? TemaQuitoDrop.NAVY_PILL : new Color(241, 245, 249));
+                entry.getValue().setForeground(activo ? Color.WHITE : TemaQuitoDrop.TEXTO_OSCURO);
+                entry.getValue().repaint();
+            }
+            refrescarMisEventos();
+        });
+        botonesFiltroMisEventos.put(clave, btn);
+        return btn;
+    }
+
+    private JPanel crearTarjetaMiEventoQR(PaseQR p, LocalDateTime ahora) {
+        PanelTarjeta card = new PanelTarjeta();
+        card.setLayout(new BorderLayout(14, 8));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 175));
+
+        // Izquierda: foto del evento + QR juntos
+        JPanel media = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        media.setOpaque(false);
+        BufferedImage foto = ImagenesDrop.obtenerImagen(p.getCampania().getId(), p.getCampania().getCategoria());
+        JPanel miniFoto = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                if (!ImagenesDrop.pintarCoverRedondeado(g2, foto, getWidth(), getHeight(), 12)) {
+                    IconosVectoriales.pintarBannerDrop(g2, getWidth(), getHeight(), p.getCampania().getCategoria(),
+                            p.getCampania().getTitulo(), "", "", TemaQuitoDrop.INDIGO_PRIMARIO);
+                }
+                g2.dispose();
+            }
+        };
+        miniFoto.setPreferredSize(new Dimension(165, 118));
+        miniFoto.setOpaque(false);
+
+        QrVisualPanel qr = new QrVisualPanel(p.getToken(), 118);
+        media.add(miniFoto);
+        media.add(qr);
+
+        JPanel info = new JPanel();
+        info.setOpaque(false);
+        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+
+        Color bgSt = switch (p.getEstado()) {
+            case ACTIVO -> new Color(209, 250, 229);
+            case CANJEADO -> new Color(238, 242, 255);
+            default -> new Color(254, 226, 226);
+        };
+        Color fgSt = switch (p.getEstado()) {
+            case ACTIVO -> TemaQuitoDrop.ESMERALDA_EXITO;
+            case CANJEADO -> TemaQuitoDrop.INDIGO_PRIMARIO;
+            default -> TemaQuitoDrop.CORAL_URGENCIA;
+        };
+
+        JLabel pillEstado = TemaQuitoDrop.crearPill(
+                p.getToken() + "  ·  " + p.getEstado().getEtiqueta() + "  ·  Cupo #" + p.getNumeroCupo(), bgSt, fgSt);
+        pillEstado.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblCamp = new JLabel(p.getCampania().getTitulo());
+        lblCamp.setFont(TemaQuitoDrop.FUENTE_SUBTITULO);
+        lblCamp.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblRecinto = new JLabel(p.getCampania().getComercio().getNombre() + " · " + p.getCampania().getHorarioEvento());
+        lblRecinto.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
+        lblRecinto.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
+        lblRecinto.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        String txtPago = p.getCampania().esGratuito()
+                ? String.format("Acceso gratuito · Vence en %d min", p.minutosRestantesParaCanje(ahora))
+                : String.format("Pagas: $%.2f · Ahorras: $%.2f · Vence en %d min",
+                        p.getCampania().getPrecioConPase(), p.getCampania().getAhorroPorPase(),
+                        p.minutosRestantesParaCanje(ahora));
+        JLabel lblPago = new JLabel(txtPago);
+        lblPago.setFont(TemaQuitoDrop.FUENTE_NEGRITA);
+        lblPago.setForeground(TemaQuitoDrop.INDIGO_PRIMARIO);
+        lblPago.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        info.add(pillEstado);
+        info.add(Box.createVerticalStrut(6));
+        info.add(lblCamp);
+        info.add(Box.createVerticalStrut(2));
+        info.add(lblRecinto);
+        info.add(Box.createVerticalStrut(6));
+        info.add(lblPago);
+
+        if (p.getEstado() == EstadoPase.ACTIVO) {
+            JPanel btns = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+            btns.setOpaque(false);
+            btns.setAlignmentX(Component.LEFT_ALIGNMENT);
+            JButton btnRuta = TemaQuitoDrop.botonPill("Cómo llegar (Dijkstra)", new Color(238, 242, 255), TemaQuitoDrop.INDIGO_PRIMARIO);
+            btnRuta.addActionListener(e -> abrirEnMapaYCircuito(p.getCampania()));
+
+            JButton btnCancelar = TemaQuitoDrop.botonPill(
+                    "No podré ir · liberar cupo", new Color(254, 226, 226), TemaQuitoDrop.CORAL_URGENCIA);
+            btnCancelar.addActionListener(e -> {
+                PaseQR promovido = facade.getReservasService().cancelarYPromover(p.getToken(), LocalDateTime.now());
+                refrescarTodo();
+                String msg = promovido != null
+                        ? "Cupo liberado y reasignado automáticamente por Max-Heap a " + promovido.getEstudiante().getNombre()
+                        : "Cupo liberado y devuelto al evento.";
+                JOptionPane.showMessageDialog(this, msg, "Cupo Liberado", JOptionPane.INFORMATION_MESSAGE);
+            });
+            btns.add(btnRuta);
+            btns.add(btnCancelar);
+            info.add(Box.createVerticalStrut(8));
+            info.add(btns);
+        }
+
+        card.add(media, BorderLayout.WEST);
+        card.add(info, BorderLayout.CENTER);
+        return card;
     }
 
     // ==================== MAPA & CIRCUITO MULTI-EVENTO ====================
@@ -955,139 +1327,85 @@ public class QuitoDropFrame extends JFrame {
         }
     }
 
-    // ==================== MIS PASES QR & WAITLIST ====================
-
-    private JPanel construirVistaMisPases() {
-        JPanel panel = new JPanel(new GridLayout(1, 2, 16, 0));
-        panel.setOpaque(false);
-
-        panelListaPases = new JPanel();
-        panelListaPases.setOpaque(false);
-        panelListaPases.setLayout(new BoxLayout(panelListaPases, BoxLayout.Y_AXIS));
-
-        panelListaWaitlist = new JPanel();
-        panelListaWaitlist.setOpaque(false);
-        panelListaWaitlist.setLayout(new BoxLayout(panelListaWaitlist, BoxLayout.Y_AXIS));
-
-        JScrollPane s1 = new JScrollPane(panelListaPases);
-        s1.setBorder(BorderFactory.createTitledBorder("Mis pases QR activos"));
-        s1.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        s1.setOpaque(false);
-        s1.getViewport().setOpaque(false);
-
-        JScrollPane s2 = new JScrollPane(panelListaWaitlist);
-        s2.setBorder(BorderFactory.createTitledBorder("Lista de espera inteligente (Max-Heap)"));
-        s2.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        s2.setOpaque(false);
-        s2.getViewport().setOpaque(false);
-
-        panel.add(s1);
-        panel.add(s2);
-        return panel;
-    }
-
-    private JPanel crearTarjetaPaseApp(PaseQR p, LocalDateTime ahora) {
-        PanelTarjeta card = new PanelTarjeta();
-        card.setLayout(new BorderLayout(14, 8));
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 195));
-
-        QrVisualPanel qr = new QrVisualPanel(p.getToken(), 120);
-
-        JPanel info = new JPanel();
-        info.setOpaque(false);
-        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
-
-        JLabel pillEstado = TemaQuitoDrop.crearPill(
-                p.getToken() + "  ·  " + p.getEstado().getEtiqueta(),
-                p.getEstado() == EstadoPase.ACTIVO ? new Color(209, 250, 229) : new Color(241, 245, 249),
-                p.getEstado() == EstadoPase.ACTIVO ? TemaQuitoDrop.ESMERALDA_EXITO : TemaQuitoDrop.TEXTO_SECUNDARIO);
-        pillEstado.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JLabel lblCamp = new JLabel("<html><body style='width:270px'>" + p.getCampania().getTitulo() + "</body></html>");
-        lblCamp.setFont(TemaQuitoDrop.FUENTE_SUBTITULO);
-        lblCamp.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JLabel lblRecinto = new JLabel(p.getCampania().getComercio().getNombre() + " · " + p.getCampania().getHorarioEvento());
-        lblRecinto.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
-        lblRecinto.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
-        lblRecinto.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        String txtPago = p.getCampania().esGratuito()
-                ? String.format("<html>Acceso gratuito · Cupo #%d · Vence en %d min</html>",
-                        p.getNumeroCupo(), p.minutosRestantesParaCanje(ahora))
-                : String.format("<html>Pagas: <b>$%.2f</b> · Ahorras: <b>$%.2f</b> · Vence en %d min</html>",
-                        p.getCampania().getPrecioConPase(), p.getCampania().getAhorroPorPase(),
-                        p.minutosRestantesParaCanje(ahora));
-        JLabel lblPago = new JLabel(txtPago);
-        lblPago.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
-        lblPago.setForeground(TemaQuitoDrop.INDIGO_PRIMARIO);
-        lblPago.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        info.add(pillEstado);
-        info.add(Box.createVerticalStrut(6));
-        info.add(lblCamp);
-        info.add(Box.createVerticalStrut(2));
-        info.add(lblRecinto);
-        info.add(Box.createVerticalStrut(6));
-        info.add(lblPago);
-
-        if (p.getEstado() == EstadoPase.ACTIVO) {
-            JPanel btns = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-            btns.setOpaque(false);
-            btns.setAlignmentX(Component.LEFT_ALIGNMENT);
-            JButton btnRuta = TemaQuitoDrop.botonPill("Cómo llegar", new Color(238, 242, 255), TemaQuitoDrop.INDIGO_PRIMARIO);
-            btnRuta.addActionListener(e -> abrirEnMapaYCircuito(p.getCampania()));
-
-            JButton btnCancelar = TemaQuitoDrop.botonPill(
-                    "No podré ir · liberar", new Color(254, 226, 226), TemaQuitoDrop.CORAL_URGENCIA);
-            btnCancelar.addActionListener(e -> {
-                PaseQR promovido = facade.getReservasService().cancelarYPromover(p.getToken(), LocalDateTime.now());
-                refrescarTodo();
-                String msg = promovido != null
-                        ? "Cupo liberado y reasignado automáticamente a " + promovido.getEstudiante().getNombre()
-                        : "Cupo liberado y devuelto al evento.";
-                JOptionPane.showMessageDialog(this, msg, "Cupo Liberado", JOptionPane.INFORMATION_MESSAGE);
-            });
-            btns.add(btnRuta);
-            btns.add(btnCancelar);
-            info.add(Box.createVerticalStrut(8));
-            info.add(btns);
-        }
-
-        card.add(qr, BorderLayout.WEST);
-        card.add(info, BorderLayout.CENTER);
-        return card;
-    }
-
-    // ==================== PERFIL & RANKING VIP ====================
+    // ==================== MI PERFIL MEJORADO & RANKING VIP ====================
 
     private JPanel construirVistaPerfil() {
         JPanel panel = new JPanel(new BorderLayout(0, 14));
         panel.setOpaque(false);
 
+        // Card superior: Avatar circular grande + datos + barra de confiabilidad
         PanelTarjeta headerPerfil = new PanelTarjeta();
         headerPerfil.setLayout(new BorderLayout(16, 12));
 
-        JPanel userLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 4));
-        userLeft.setOpaque(false);
-        lblAvatarPerfil = TemaQuitoDrop.crearPill("CR", TemaQuitoDrop.INDIGO_PRIMARIO, Color.WHITE);
-        lblAvatarPerfil.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        lblNombrePerfil = new JLabel();
-        lblNombrePerfil.setFont(TemaQuitoDrop.FUENTE_SUBTITULO);
-        userLeft.add(lblAvatarPerfil);
-        userLeft.add(lblNombrePerfil);
+        JPanel userTop = new JPanel(new BorderLayout(12, 0));
+        userTop.setOpaque(false);
 
-        JPanel kpis = new JPanel(new GridLayout(1, 3, 12, 0));
+        JPanel userLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 2));
+        userLeft.setOpaque(false);
+        lblAvatarPerfil = new JLabel("CR", SwingConstants.CENTER) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setPaint(new GradientPaint(0, 0, TemaQuitoDrop.INDIGO_PRIMARIO, getWidth(), getHeight(), TemaQuitoDrop.VIOLETA_ACENTO));
+                g2.fillOval(0, 0, getWidth(), getHeight());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        lblAvatarPerfil.setPreferredSize(new Dimension(56, 56));
+        lblAvatarPerfil.setForeground(Color.WHITE);
+        lblAvatarPerfil.setFont(new Font("Segoe UI", Font.BOLD, 20));
+
+        JPanel textosUser = new JPanel();
+        textosUser.setOpaque(false);
+        textosUser.setLayout(new BoxLayout(textosUser, BoxLayout.Y_AXIS));
+        lblNombrePerfil = new JLabel("Camila R.");
+        lblNombrePerfil.setFont(TemaQuitoDrop.FUENTE_TITULO);
+        lblNombrePerfil.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+        lblSubPerfil = new JLabel("camila.r@udla.edu.ec · 4.º semestre");
+        lblSubPerfil.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
+        lblSubPerfil.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
+        lblSubPerfil.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
+        textosUser.add(lblNombrePerfil);
+        textosUser.add(lblSubPerfil);
+
+        userLeft.add(lblAvatarPerfil);
+        userLeft.add(textosUser);
+
+        lblBadgeEstadoPerfil = TemaQuitoDrop.crearPill("Nivel Confiable", new Color(209, 250, 229), TemaQuitoDrop.ESMERALDA_EXITO);
+        JPanel rightBadge = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 10));
+        rightBadge.setOpaque(false);
+        rightBadge.add(lblBadgeEstadoPerfil);
+
+        userTop.add(userLeft, BorderLayout.CENTER);
+        userTop.add(rightBadge, BorderLayout.EAST);
+
+        // 4 Tiles KPI
+        JPanel kpis = new JPanel(new GridLayout(1, 4, 12, 0));
         kpis.setOpaque(false);
+        lblKpiActivos = crearTileKpi();
+        lblKpiAsistidos = crearTileKpi();
         lblKpiAhorro = crearTileKpi();
         lblKpiReputacion = crearTileKpi();
-        lblKpiFaltas = crearTileKpi();
+        kpis.add(lblKpiActivos);
+        kpis.add(lblKpiAsistidos);
         kpis.add(lblKpiAhorro);
         kpis.add(lblKpiReputacion);
-        kpis.add(lblKpiFaltas);
 
-        headerPerfil.add(userLeft, BorderLayout.NORTH);
+        // Barra de confiabilidad / strikes
+        JPanel barraBox = new JPanel(new BorderLayout(10, 4));
+        barraBox.setOpaque(false);
+        barraConfiabilidad = new BarraCuposApp();
+        lblTextoConfiabilidad = new JLabel();
+        lblTextoConfiabilidad.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
+        lblTextoConfiabilidad.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
+        barraBox.add(lblTextoConfiabilidad, BorderLayout.NORTH);
+        barraBox.add(barraConfiabilidad, BorderLayout.CENTER);
+
+        headerPerfil.add(userTop, BorderLayout.NORTH);
         headerPerfil.add(kpis, BorderLayout.CENTER);
+        headerPerfil.add(barraBox, BorderLayout.SOUTH);
 
         panelListaRanking = new JPanel();
         panelListaRanking.setOpaque(false);
@@ -1180,6 +1498,34 @@ public class QuitoDropFrame extends JFrame {
 
         panel.add(top, BorderLayout.NORTH);
         panel.add(centro, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel construirVistaOrganizadorMisEventos() {
+        JPanel panel = new JPanel(new BorderLayout(0, 12));
+        panel.setOpaque(false);
+
+        PanelTarjeta header = new PanelTarjeta();
+        header.setLayout(new BorderLayout());
+        JLabel lbl = new JLabel("Mis Eventos Publicados (estado en vivo, cupos y lista de espera)");
+        lbl.setFont(TemaQuitoDrop.FUENTE_SUBTITULO);
+        JButton btnNuevo = TemaQuitoDrop.botonGradiente("+ Publicar nuevo evento");
+        btnNuevo.addActionListener(e -> navegarA(VISTA_ORG_CREAR));
+        header.add(lbl, BorderLayout.WEST);
+        header.add(btnNuevo, BorderLayout.EAST);
+
+        gridEventosOrganizador = new JPanel();
+        gridEventosOrganizador.setOpaque(false);
+        gridEventosOrganizador.setLayout(new BoxLayout(gridEventosOrganizador, BoxLayout.Y_AXIS));
+
+        JScrollPane scroll = new JScrollPane(gridEventosOrganizador);
+        scroll.setBorder(null);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+
+        panel.add(header, BorderLayout.NORTH);
+        panel.add(scroll, BorderLayout.CENTER);
         return panel;
     }
 
@@ -1280,7 +1626,14 @@ public class QuitoDropFrame extends JFrame {
 
     private void refrescarTodo() {
         EstudianteUsuario est = facade.getEstudianteActual();
-        lblSaludoHero.setText("Hola, " + est.getNombre());
+        ComercioOrganizador org = facade.getComercioActual();
+
+        if (modoAsistente) {
+            lblSaludoHero.setText("Hola, " + est.getNombre());
+        } else {
+            lblSaludoHero.setText("Organizador: " + org.getNombre());
+            lblSubtituloHero.setText("Gestión en vivo de eventos, aforo y validación de entradas QR en puerta");
+        }
 
         int pasesActivos = 0;
         for (PaseQR p : facade.getReservasService().obtenerPasesDeEstudiante(est.getId())) {
@@ -1288,14 +1641,14 @@ public class QuitoDropFrame extends JFrame {
                 pasesActivos++;
             }
         }
-        JButton btnPases = botonesNav.get(VISTA_PASES);
-        if (btnPases != null) {
-            btnPases.setText(pasesActivos > 0 ? "Mis pases (" + pasesActivos + ")" : "Mis pases");
+        JButton btnMisEv = botonesNav.get(VISTA_MIS_EVENTOS);
+        if (btnMisEv != null) {
+            btnMisEv.setText(pasesActivos > 0 ? "Mis eventos (" + pasesActivos + ")" : "Mis eventos");
         }
 
         refrescarCatalogo();
+        refrescarMisEventos();
         refrescarCombosMapa();
-        refrescarMisPases();
         refrescarPerfil();
         refrescarVistaOrganizador();
     }
@@ -1310,8 +1663,10 @@ public class QuitoDropFrame extends JFrame {
                 facade.getEstudianteActual().getNodoSectorId(),
                 facade.getGrafo(), ahora);
 
-        lblSubtituloHero.setText(lista.size() + " eventos disponibles en Quito (4–6 dic) desde "
-                + facade.getGrafo().obtenerNodo(facade.getEstudianteActual().getNodoSectorId()).getNombre());
+        if (modoAsistente) {
+            lblSubtituloHero.setText(lista.size() + " eventos disponibles en Quito (4–6 dic) desde "
+                    + facade.getGrafo().obtenerNodo(facade.getEstudianteActual().getNodoSectorId()).getNombre());
+        }
         lblTituloFeed.setText("Eventos (" + lista.size() + ")");
 
         gridEventos.removeAll();
@@ -1320,6 +1675,77 @@ public class QuitoDropFrame extends JFrame {
         }
         gridEventos.revalidate();
         gridEventos.repaint();
+    }
+
+    private void refrescarMisEventos() {
+        LocalDateTime ahora = LocalDateTime.now();
+        EstudianteUsuario est = facade.getEstudianteActual();
+        List<PaseQR> pases = facade.getReservasService().obtenerPasesDeEstudiante(est.getId());
+
+        int countActivos = 0;
+        int countHistorial = 0;
+        int countWaitlist = 0;
+
+        gridMisEventos.removeAll();
+
+        for (PaseQR p : pases) {
+            boolean esActivo = p.getEstado() == EstadoPase.ACTIVO;
+            if (esActivo) {
+                countActivos++;
+            } else {
+                countHistorial++;
+            }
+            if ("TODOS".equals(filtroMisEventos)
+                    || ("ACTIVOS".equals(filtroMisEventos) && esActivo)
+                    || ("HISTORIAL".equals(filtroMisEventos) && !esActivo)) {
+                gridMisEventos.add(crearTarjetaMiEventoQR(p, ahora));
+                gridMisEventos.add(Box.createVerticalStrut(10));
+            }
+        }
+
+        for (CampaniaDrop c : facade.getCatalogoService().obtenerTodas()) {
+            int pos = c.getLote().obtenerPosicionEnWaitlist(est.getId());
+            if (pos > 0) {
+                countWaitlist++;
+                if ("TODOS".equals(filtroMisEventos) || "WAITLIST".equals(filtroMisEventos)) {
+                    PanelTarjeta cardW = new PanelTarjeta();
+                    cardW.setLayout(new BorderLayout(12, 6));
+                    cardW.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
+
+                    JLabel lblW = new JLabel(String.format(
+                            "<html><b>%s</b> · %s (%s)<br>En Smart Waitlist (Max-Heap): <b style='color:#4F46E5'>Posición #%d</b> de %d en espera</html>",
+                            c.getTitulo(), c.getComercio().getNombre(), c.getHorarioEvento(),
+                            pos, c.getLote().tamanioWaitlist()));
+                    JButton btnSalir = TemaQuitoDrop.botonPill("Salir de espera", new Color(254, 226, 226), TemaQuitoDrop.CORAL_URGENCIA);
+                    btnSalir.addActionListener(e -> {
+                        c.getLote().salirDeWaitlist(est.getId());
+                        refrescarTodo();
+                    });
+
+                    cardW.add(lblW, BorderLayout.CENTER);
+                    cardW.add(btnSalir, BorderLayout.EAST);
+                    gridMisEventos.add(cardW);
+                    gridMisEventos.add(Box.createVerticalStrut(10));
+                }
+            }
+        }
+
+        lblResumenMisEventos.setText(String.format("%d activos · %d en espera · %d historial",
+                countActivos, countWaitlist, countHistorial));
+
+        if (gridMisEventos.getComponentCount() == 0) {
+            PanelTarjeta empty = new PanelTarjeta();
+            empty.setLayout(new BorderLayout());
+            empty.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
+            JLabel lblVacio = new JLabel("No tienes eventos en esta categoría todavía. Ve a Explorar para reservar una entrada.", SwingConstants.CENTER);
+            lblVacio.setFont(TemaQuitoDrop.FUENTE_NORMAL);
+            lblVacio.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
+            empty.add(lblVacio, BorderLayout.CENTER);
+            gridMisEventos.add(empty);
+        }
+
+        gridMisEventos.revalidate();
+        gridMisEventos.repaint();
     }
 
     private void refrescarCombosMapa() {
@@ -1408,59 +1834,6 @@ public class QuitoDropFrame extends JFrame {
         panelTarjetasCircuito.repaint();
     }
 
-    private void refrescarMisPases() {
-        LocalDateTime ahora = LocalDateTime.now();
-        EstudianteUsuario est = facade.getEstudianteActual();
-
-        panelListaPases.removeAll();
-        List<PaseQR> pases = facade.getReservasService().obtenerPasesDeEstudiante(est.getId());
-        if (pases.isEmpty()) {
-            JLabel vacio = new JLabel("Aún no tienes pases activos. Reserva una entrada en Eventos.");
-            vacio.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
-            panelListaPases.add(vacio);
-        } else {
-            for (PaseQR p : pases) {
-                panelListaPases.add(crearTarjetaPaseApp(p, ahora));
-                panelListaPases.add(Box.createVerticalStrut(10));
-            }
-        }
-        panelListaPases.revalidate();
-        panelListaPases.repaint();
-
-        panelListaWaitlist.removeAll();
-        boolean tieneWaitlist = false;
-        for (CampaniaDrop c : facade.getCatalogoService().obtenerTodas()) {
-            int pos = c.getLote().obtenerPosicionEnWaitlist(est.getId());
-            if (pos > 0) {
-                tieneWaitlist = true;
-                PanelTarjeta cardW = new PanelTarjeta();
-                cardW.setLayout(new BorderLayout(8, 6));
-                cardW.setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
-
-                JLabel lblW = new JLabel(String.format(
-                        "<html><b>%s</b> · %s<br>Posición en Max-Heap: <b style='color:#4F46E5'>#%d</b> de %d en espera</html>",
-                        c.getTitulo(), c.getComercio().getNombre(), pos, c.getLote().tamanioWaitlist()));
-                JButton btnSalir = TemaQuitoDrop.botonPill("Salir", new Color(254, 226, 226), TemaQuitoDrop.CORAL_URGENCIA);
-                btnSalir.addActionListener(e -> {
-                    c.getLote().salirDeWaitlist(est.getId());
-                    refrescarTodo();
-                });
-
-                cardW.add(lblW, BorderLayout.CENTER);
-                cardW.add(btnSalir, BorderLayout.EAST);
-                panelListaWaitlist.add(cardW);
-                panelListaWaitlist.add(Box.createVerticalStrut(10));
-            }
-        }
-        if (!tieneWaitlist) {
-            JLabel vacioW = new JLabel("No estás en ninguna lista de espera.");
-            vacioW.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
-            panelListaWaitlist.add(vacioW);
-        }
-        panelListaWaitlist.revalidate();
-        panelListaWaitlist.repaint();
-    }
-
     private void refrescarPerfil() {
         LocalDateTime ahora = LocalDateTime.now();
         EstudianteUsuario est = facade.getEstudianteActual();
@@ -1470,13 +1843,45 @@ public class QuitoDropFrame extends JFrame {
                 : est.getNombre().substring(0, Math.min(2, est.getNombre().length())).toUpperCase();
         lblAvatarPerfil.setText(iniciales);
 
-        String estadoTxt = est.estaBloqueado(ahora) ? "Bloqueado" : (est.estaDegradado(ahora) ? "Prioridad degradada (7d)" : "Confiable");
-        lblNombrePerfil.setText(String.format("<html><b>%s</b><br><span style='color:#64748B;font-size:11px'>%s · %s</span></html>",
-                est.getNombre(), est.getSemestre(), estadoTxt));
+        int activos = 0;
+        for (PaseQR p : facade.getReservasService().obtenerPasesDeEstudiante(est.getId())) {
+            if (p.getEstado() == EstadoPase.ACTIVO) {
+                activos++;
+            }
+        }
 
-        lblKpiAhorro.setText(String.format("<html><center><b style='font-size:16px;color:#059669'>$%.2f</b><br>Ahorro en entradas</center></html>", est.getAhorroAcumulado()));
-        lblKpiReputacion.setText(String.format("<html><center><b style='font-size:16px;color:#4F46E5'>%d pts</b><br>Reputación</center></html>", est.getPuntajeReputacion()));
-        lblKpiFaltas.setText(String.format("<html><center><b style='font-size:16px;color:#D97706'>%d / 3</b><br>Inasistencias</center></html>", est.getInasistenciasConsecutivas()));
+        lblNombrePerfil.setText(est.getNombre());
+        lblSubPerfil.setText(est.getCorreo() + " · " + est.getSemestre() + " · Zona: "
+                + facade.getGrafo().obtenerNodo(est.getNodoSectorId()).getNombre());
+
+        if (est.estaBloqueado(ahora)) {
+            lblBadgeEstadoPerfil.setText("Bloqueado 7 días");
+            lblBadgeEstadoPerfil.setBackground(new Color(254, 226, 226));
+            lblBadgeEstadoPerfil.setForeground(TemaQuitoDrop.CORAL_URGENCIA);
+        } else if (est.estaDegradado(ahora)) {
+            lblBadgeEstadoPerfil.setText("Prioridad Degradada (7d)");
+            lblBadgeEstadoPerfil.setBackground(TemaQuitoDrop.AMBAR_BANNER_BG);
+            lblBadgeEstadoPerfil.setForeground(TemaQuitoDrop.AMBAR_BANNER_FG);
+        } else if (est.getPuntajeReputacion() >= 120) {
+            lblBadgeEstadoPerfil.setText("VIP Oro · Alta Prioridad");
+            lblBadgeEstadoPerfil.setBackground(new Color(238, 242, 255));
+            lblBadgeEstadoPerfil.setForeground(TemaQuitoDrop.INDIGO_PRIMARIO);
+        } else {
+            lblBadgeEstadoPerfil.setText("Asistente Confiable");
+            lblBadgeEstadoPerfil.setBackground(new Color(209, 250, 229));
+            lblBadgeEstadoPerfil.setForeground(TemaQuitoDrop.ESMERALDA_EXITO);
+        }
+
+        lblKpiActivos.setText(String.format("<html><center><b style='font-size:16px;color:#4F46E5'>%d</b><br>Eventos activos</center></html>", activos));
+        lblKpiAsistidos.setText(String.format("<html><center><b style='font-size:16px;color:#059669'>%d</b><br>Asistidos</center></html>", est.getAsistenciasTotales()));
+        lblKpiAhorro.setText(String.format("<html><center><b style='font-size:16px;color:#0891B2'>$%.2f</b><br>Ahorro total</center></html>", est.getAhorroAcumulado()));
+        lblKpiReputacion.setText(String.format("<html><center><b style='font-size:16px;color:#7C3AED'>%d pts</b><br>Reputación</center></html>", est.getPuntajeReputacion()));
+
+        barraConfiabilidad.setValores(est.getPuntajeReputacion(), EstudianteUsuario.REPUTACION_MAXIMA,
+                est.estaDegradado(ahora) ? TemaQuitoDrop.AMBAR_ALERTA : TemaQuitoDrop.ESMERALDA_EXITO);
+        lblTextoConfiabilidad.setText(String.format(
+                "Puntaje en Smart Waitlist: %d / %d pts  ·  Inasistencias consecutivas: %d / 3 (2 consecutivas degradan prioridad 7 días)",
+                est.getPrioridadEfectiva(ahora), EstudianteUsuario.REPUTACION_MAXIMA, est.getInasistenciasConsecutivas()));
 
         panelListaRanking.removeAll();
         List<EstudianteUsuario> ranking = facade.getReputacionService().obtenerRankingVIP(facade.getEstudiantes());
@@ -1509,17 +1914,46 @@ public class QuitoDropFrame extends JFrame {
         int res = 0;
         int can = 0;
         int wait = 0;
+
+        gridEventosOrganizador.removeAll();
+        LocalDateTime ahora = LocalDateTime.now();
+
         for (CampaniaDrop c : facade.getCatalogoService().obtenerTodas()) {
+            c.actualizarEstado(ahora);
             if (c.getComercio().getId().equals(org.getId())) {
                 res += c.getLote().getCuposOcupados();
                 wait += c.getLote().tamanioWaitlist();
+                int canEvento = 0;
                 for (PaseQR p : c.getLote().getGanadores()) {
                     if (p.getEstado() == EstadoPase.CANJEADO) {
                         can++;
+                        canEvento++;
                     }
                 }
+
+                PanelTarjeta rowEv = new PanelTarjeta();
+                rowEv.setLayout(new BorderLayout(12, 4));
+                rowEv.setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
+
+                JLabel lblEv = new JLabel(String.format(
+                        "<html><b>%s</b> (%s)<br><span style='color:#64748B'>%s · Ocupados: %d/%d · Asistieron: %d · Waitlist: %d</span></html>",
+                        c.getTitulo(), c.getHorarioEvento(), c.getEstado().getEtiqueta(),
+                        c.getLote().getCuposOcupados(), c.getLote().getCapacidadMaxima(),
+                        canEvento, c.getLote().tamanioWaitlist()));
+                JLabel pillSt = TemaQuitoDrop.crearPill(
+                        c.getEstado().getEtiqueta(),
+                        c.getEstado() == EstadoCampania.ACTIVA ? new Color(209, 250, 229) : TemaQuitoDrop.AMBAR_BANNER_BG,
+                        c.getEstado() == EstadoCampania.ACTIVA ? TemaQuitoDrop.ESMERALDA_EXITO : TemaQuitoDrop.AMBAR_BANNER_FG);
+
+                rowEv.add(lblEv, BorderLayout.CENTER);
+                rowEv.add(pillSt, BorderLayout.EAST);
+                gridEventosOrganizador.add(rowEv);
+                gridEventosOrganizador.add(Box.createVerticalStrut(8));
             }
         }
+        gridEventosOrganizador.revalidate();
+        gridEventosOrganizador.repaint();
+
         double pct = res > 0 ? (can * 100.0 / res) : 0.0;
 
         panelKpisOrganizador.removeAll();
@@ -1612,6 +2046,7 @@ public class QuitoDropFrame extends JFrame {
             JOptionPane.showMessageDialog(this,
                     "Evento publicado en ArbolBST: " + creado.getTitulo() + " (" + txtPrecio + ")",
                     "Evento Publicado", JOptionPane.INFORMATION_MESSAGE);
+            navegarA(VISTA_ORG_EVENTOS);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Error al publicar: " + ex.getMessage(),
                     "Reglas de Negocio", JOptionPane.ERROR_MESSAGE);
