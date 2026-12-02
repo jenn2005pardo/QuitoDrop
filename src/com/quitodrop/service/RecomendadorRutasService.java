@@ -1,7 +1,6 @@
 package com.quitodrop.service;
 
 import com.quitodrop.model.CampaniaDrop;
-import com.quitodrop.model.CategoriaDrop;
 import com.quitodrop.model.EstadoCampania;
 import com.quitodrop.model.GrafoSectorQuito;
 import com.quitodrop.model.GrafoSectorQuito.RutaOptima;
@@ -14,8 +13,8 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Módulo 4: Recomendación Geográfica y Cálculo de Rutas de "Plan Cruzado" (Eventos + Comida).
- * Combina BFS para vecindario cercano y Dijkstra para camino mínimo y ETA real caminando.
+ * Módulo 4: Recomendación Geográfica y Circuito Cultural Multi-Evento en Quito.
+ * Combina BFS (vecindario cercano) y Dijkstra (ruta mínima en Metro / caminata y ETA).
  */
 public class RecomendadorRutasService {
 
@@ -62,24 +61,22 @@ public class RecomendadorRutasService {
     }
 
     /**
-     * Emparejamiento automático de "Plan Cruzado":
-     * Si la campaña origen es un Evento, busca la mejor promoción gastronómica alcanzable a tiempo (y viceversa).
-     * Regla del negocio: solo recomienda locales cuya caminata (ETA) permita llegar antes del cierre del cupón.
+     * Emparejamiento automático de Circuito Multi-Evento:
+     * A partir de un evento seleccionado, sugiere otros eventos cercanos de categorías complementarias
+     * (por ejemplo, Música -> Teatro o Feria -> Desfile) alcanzables antes del cierre de pases.
      */
     public List<SugerenciaPlanCruzado> recomendarPlanCruzado(
-            CampaniaDrop campaniaOrigen,
+            CampaniaDrop eventoOrigen,
             List<CampaniaDrop> catalogo,
             int maxSaltosBFS,
             LocalDateTime ahora) {
 
         List<SugerenciaPlanCruzado> sugerencias = new ArrayList<>();
-        if (campaniaOrigen == null || catalogo == null) {
+        if (eventoOrigen == null || catalogo == null) {
             return sugerencias;
         }
 
-        String nodoOrigen = campaniaOrigen.getComercio().getNodoSectorId();
-        boolean origenEsEvento = campaniaOrigen.getCategoria() == CategoriaDrop.EVENTO_CULTURAL;
-
+        String nodoOrigen = eventoOrigen.getComercio().getNodoSectorId();
         List<NodoUbicacion> vecinosBFS = grafo.buscarPorRadioBFS(nodoOrigen, maxSaltosBFS);
         List<String> nodosPermitidos = new ArrayList<>();
         nodosPermitidos.add(nodoOrigen);
@@ -88,16 +85,15 @@ public class RecomendadorRutasService {
         }
 
         for (CampaniaDrop candidata : catalogo) {
-            if (candidata.getId().equals(campaniaOrigen.getId())) {
+            if (candidata.getId().equals(eventoOrigen.getId())) {
                 continue;
             }
             candidata.actualizarEstado(ahora);
             if (candidata.getEstado() != EstadoCampania.ACTIVA) {
                 continue;
             }
-            boolean candidataEsEvento = candidata.getCategoria() == CategoriaDrop.EVENTO_CULTURAL;
-            if (origenEsEvento == candidataEsEvento) {
-                continue; // Buscamos complemento cruzado: Evento <-> Gastronomía
+            if (candidata.getCategoria() == eventoOrigen.getCategoria()) {
+                continue; // Sugerir experiencias culturales distintas para armar circuito
             }
 
             String nodoDestino = candidata.getComercio().getNodoSectorId();
@@ -116,7 +112,6 @@ public class RecomendadorRutasService {
             );
             long margen = minutosDisponibles - ruta.getTiempoTotalMinutos();
 
-            // Regla estricta: solo si el ETA permite llegar antes de que cierre la ventana de redención
             if (margen >= 2) {
                 sugerencias.add(new SugerenciaPlanCruzado(candidata, ruta, margen));
             }

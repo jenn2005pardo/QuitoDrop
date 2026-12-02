@@ -1,14 +1,14 @@
 package com.quitodrop.model;
 
 /**
- * Categorías de campañas relámpago soportadas por QuitoDrop.
+ * Categorías exclusivas de eventos culturales, musicales, escénicos y tradicionales en Quito.
  */
 public enum CategoriaDrop {
-    COMIDA_RAPIDA("Comida rápida", "🍔"),
-    COMIDA_SALUDABLE("Saludable", "🥗"),
-    VEGETARIANA("Solo vegetariana", "🌱"),
-    CAFE("Café & Snacks", "☕"),
-    EVENTO_CULTURAL("Eventos", "🎸");
+    MUSICA("Música & Conciertos", "🎵"),
+    TEATRO("Teatro & Escena", "🎭"),
+    CULTURA("Cultura & Tradición", "🎺"),
+    DESFILES("Desfiles & Tours", "🎉"),
+    FERIAS("Ferias & Museos", "🏛️");
 
     private final String etiqueta;
     private final String icono;

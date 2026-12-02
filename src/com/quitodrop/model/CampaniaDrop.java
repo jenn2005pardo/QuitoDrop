@@ -4,7 +4,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 
 /**
- * Representa una campaña relámpago (Flash Drop) publicada por un comercio u organizador.
+ * Representa un evento cultural, musical, escénico o tradicional con cupos relámpago (Flash Drops).
  */
 public class CampaniaDrop {
 
@@ -16,8 +16,9 @@ public class CampaniaDrop {
     private final String id;
     private final String titulo;
     private final String descripcion;
-    private final ComercioOrganizador comercio;
+    private final ComercioOrganizador organizador;
     private final CategoriaDrop categoria;
+    private final String horarioEvento;
     private final double precioNormal;
     private final double costoUnitario;
     private final double porcentajeDescuento;
@@ -32,8 +33,27 @@ public class CampaniaDrop {
             String id,
             String titulo,
             String descripcion,
-            ComercioOrganizador comercio,
+            ComercioOrganizador organizador,
             CategoriaDrop categoria,
+            double precioNormal,
+            double costoUnitario,
+            double porcentajeDescuento,
+            int cuposIniciales,
+            LocalDateTime fechaInicio,
+            LocalDateTime fechaFin,
+            int ventanaRedencionMinutos) {
+        this(id, titulo, descripcion, organizador, categoria, "Este fin de semana · Quito",
+                precioNormal, costoUnitario, porcentajeDescuento, cuposIniciales,
+                fechaInicio, fechaFin, ventanaRedencionMinutos);
+    }
+
+    public CampaniaDrop(
+            String id,
+            String titulo,
+            String descripcion,
+            ComercioOrganizador organizador,
+            CategoriaDrop categoria,
+            String horarioEvento,
             double precioNormal,
             double costoUnitario,
             double porcentajeDescuento,
@@ -44,14 +64,15 @@ public class CampaniaDrop {
 
         if (cuposIniciales < CUPOS_MINIMOS) {
             throw new IllegalArgumentException(
-                    "Regla de negocio: ninguna promoción puede publicarse con menos de " + CUPOS_MINIMOS + " cupos iniciales.");
+                    "Regla de negocio: ningún evento puede publicarse con menos de " + CUPOS_MINIMOS + " cupos iniciales.");
         }
-        if (porcentajeDescuento < DESCUENTO_MINIMO || porcentajeDescuento >= 95.0) {
+        if (precioNormal < 0) {
+            throw new IllegalArgumentException("El precio normal no puede ser negativo.");
+        }
+        if (precioNormal > 0 && (porcentajeDescuento < DESCUENTO_MINIMO || porcentajeDescuento >= 95.0)) {
             throw new IllegalArgumentException(
-                    "Regla de negocio: el descuento debe estar entre " + DESCUENTO_MINIMO + "% y 95%.");
-        }
-        if (precioNormal <= 0) {
-            throw new IllegalArgumentException("El precio normal debe ser mayor que cero.");
+                    "Regla de negocio: los eventos pagos deben ofrecer un descuento entre "
+                            + DESCUENTO_MINIMO + "% y 95% (o ser gratuitos con precio $0.00).");
         }
         if (fechaFin == null || fechaInicio == null || !fechaFin.isAfter(fechaInicio)) {
             throw new IllegalArgumentException("La fecha de fin debe ser posterior a la fecha de inicio.");
@@ -60,12 +81,15 @@ public class CampaniaDrop {
         this.id = id;
         this.titulo = titulo;
         this.descripcion = descripcion;
-        this.comercio = comercio;
+        this.organizador = organizador;
         this.categoria = categoria;
+        this.horarioEvento = horarioEvento == null || horarioEvento.isBlank() ? "Este fin de semana · Quito" : horarioEvento;
         this.precioNormal = precioNormal;
-        this.costoUnitario = Math.max(0.1, costoUnitario);
-        this.porcentajeDescuento = porcentajeDescuento;
-        this.precioConPase = Math.round(precioNormal * (1.0 - porcentajeDescuento / 100.0) * 100.0) / 100.0;
+        this.costoUnitario = Math.max(0.0, costoUnitario);
+        this.porcentajeDescuento = precioNormal == 0 ? 100.0 : porcentajeDescuento;
+        this.precioConPase = precioNormal == 0
+                ? 0.0
+                : Math.round(precioNormal * (1.0 - porcentajeDescuento / 100.0) * 100.0) / 100.0;
         this.fechaInicio = fechaInicio;
         this.fechaFin = fechaFin;
         this.ventanaRedencionMinutos = ventanaRedencionMinutos > 0 ? ventanaRedencionMinutos : VENTANA_REDENCION_DEFAULT_MIN;
@@ -117,18 +141,22 @@ public class CampaniaDrop {
     public String getClasificacionUrgencia(LocalDateTime ahora) {
         long min = minutosRestantes(ahora);
         if (estado == EstadoCampania.FINALIZADA) {
-            return "Finalizada";
+            return "Finalizado";
         }
         if (estado == EstadoCampania.PROXIMA) {
-            return "Próxima";
+            return "Próximo";
         }
         if (lote.estaAgotado()) {
             return "Waitlist";
         }
-        if (min <= 20 || lote.getCuposDisponibles() <= 3) {
-            return "¡Últimos cupos!";
+        if (min <= 25 || lote.getCuposDisponibles() <= 3) {
+            return "¡Últimos pases!";
         }
         return "Disponible";
+    }
+
+    public boolean esGratuito() {
+        return precioConPase <= 0.001;
     }
 
     public String getId() {
@@ -144,11 +172,15 @@ public class CampaniaDrop {
     }
 
     public ComercioOrganizador getComercio() {
-        return comercio;
+        return organizador;
     }
 
     public CategoriaDrop getCategoria() {
         return categoria;
+    }
+
+    public String getHorarioEvento() {
+        return horarioEvento;
     }
 
     public double getPrecioNormal() {
@@ -193,6 +225,7 @@ public class CampaniaDrop {
 
     @Override
     public String toString() {
-        return titulo + " - " + comercio.getNombre() + " (" + (int) porcentajeDescuento + "% OFF)";
+        String etiquetaPrecio = esGratuito() ? "Gratis" : "-" + (int) porcentajeDescuento + "% OFF";
+        return titulo + " - " + organizador.getNombre() + " (" + etiquetaPrecio + ")";
     }
 }

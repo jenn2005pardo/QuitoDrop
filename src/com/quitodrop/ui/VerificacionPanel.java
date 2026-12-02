@@ -108,8 +108,8 @@ public class VerificacionPanel extends JPanel {
 
         // VF01: Caso normal - Asignación VIP y validación QR O(1) en TablaHash
         ReservasWaitlistService srvPrueba = new ReservasWaitlistService();
-        ComercioOrganizador com = new ComercioOrganizador("C-VF", "Café Prueba", "c@udla.ec", "N_UDLA_GRANADOS", "Café", false, "Granados", 20);
-        CampaniaDrop camp = new CampaniaDrop("D-VF1", "Capuccino VF", "Prueba normal", com, CategoriaDrop.CAFE, 5.0, 1.5, 20, 5, ahora.minusMinutes(2), ahora.plusMinutes(40), 45);
+        ComercioOrganizador com = new ComercioOrganizador("C-VF", "Teatro Prueba", "c@udla.ec", "N_CCE", "Teatro", true, "Centro", 200);
+        CampaniaDrop camp = new CampaniaDrop("D-VF1", "Obra Prueba VF", "Prueba normal", com, CategoriaDrop.TEATRO, 10.0, 2.5, 30, 5, ahora.minusMinutes(2), ahora.plusMinutes(40), 45);
         EstudianteUsuario est1 = new EstudianteUsuario("E-VF1", "Camila Prueba", "c@udla.ec", "N_UDLA_GRANADOS", "4to");
         ResultadoReserva r1 = srvPrueba.reclamarCupo(est1, camp, ahora);
         ResultadoValidacionQR v1 = srvPrueba.validarYCanjearQR(r1.getPaseGenerado().getToken(), ahora);
@@ -136,7 +136,7 @@ public class VerificacionPanel extends JPanel {
         // VF03: Caso límite - Publicación con K < 5 cupos o descuento < 15%
         boolean rechazoLimite = false;
         try {
-            new CampaniaDrop("D-ERR", "Inválido", "Límite", com, CategoriaDrop.CAFE, 5.0, 1.5, 10, 3, ahora, ahora.plusMinutes(30), 45);
+            new CampaniaDrop("D-ERR", "Inválido", "Límite", com, CategoriaDrop.TEATRO, 5.0, 1.5, 10, 3, ahora, ahora.plusMinutes(30), 45);
         } catch (IllegalArgumentException ex) {
             rechazoLimite = true;
         }
@@ -149,7 +149,7 @@ public class VerificacionPanel extends JPanel {
         });
 
         // VF04: Caso normal/prioridad - Max-Heap promueve al de mayor reputación
-        CampaniaDrop campW = new CampaniaDrop("D-VF4", "Sushi VF", "Waitlist", com, CategoriaDrop.COMIDA_RAPIDA, 8.0, 3.0, 30, 5, ahora.minusMinutes(2), ahora.plusMinutes(40), 45);
+        CampaniaDrop campW = new CampaniaDrop("D-VF4", "Festival VF", "Waitlist", com, CategoriaDrop.MUSICA, 8.0, 3.0, 30, 5, ahora.minusMinutes(2), ahora.plusMinutes(40), 45);
         PaseQR paseCancelable = srvPrueba.reclamarCupo(new EstudianteUsuario("E-A", "Titular", "t@udla.ec", "N1", "1ro"), campW, ahora).getPaseGenerado();
         for (int i = 0; i < 4; i++) {
             srvPrueba.reclamarCupo(new EstudianteUsuario("E-B" + i, "Est" + i, "e@udla.ec", "N1", "1ro"), campW, ahora);
@@ -170,22 +170,22 @@ public class VerificacionPanel extends JPanel {
                 okVF04 ? "Sí" : "No"
         });
 
-        // VF05: Caso algorítmico - Dijkstra y Plan Cruzado en GrafoSectorQuito
-        RutaOptima ruta = facade.getRutasService().calcularRuta("N_UDLA_GRANADOS", "N_UDLA_ARENA");
-        CampaniaDrop evento = facade.getCatalogoService().buscarPorId("DROP-05");
+        // VF05: Caso algorítmico - Dijkstra y Circuito Multi-Evento en GrafoSectorQuito
+        RutaOptima ruta = facade.getRutasService().calcularRuta("N_UDLA_GRANADOS", "N_CCE");
+        CampaniaDrop evento = facade.getCatalogoService().buscarPorId("DROP-01");
         List<SugerenciaPlanCruzado> cruzado = facade.getRutasService().recomendarPlanCruzado(
                 evento, facade.getCatalogoService().obtenerTodas(), 4, ahora);
         boolean okVF05 = ruta.isAlcanzable() && !cruzado.isEmpty();
         modeloVF.addRow(new Object[]{
-                "VF05", "Grafo (Dijkstra/BFS)", "Camino mínimo + Plan Cruzado Evento→Comida",
-                "UDLA Granados → UDLA Arena + DROP-05",
-                "Ruta óptima y >=1 local alcanzable a tiempo",
+                "VF05", "Grafo (Dijkstra/BFS)", "Camino mínimo + Circuito Multi-Evento",
+                "UDLA Granados → Ágora CCE + DROP-01",
+                "Ruta óptima y >=1 evento alcanzable a tiempo",
                 "ETA " + ruta.getTiempoTotalMinutos() + " min (" + cruzado.size() + " sugerencias)",
                 okVF05 ? "Sí" : "No"
         });
 
         // VF06: Caso límite - Bloqueo de reserva simultánea en franja horaria traslapada
-        CampaniaDrop campSolapada = new CampaniaDrop("D-VF6", "Almuerzo VF", "Solape", com, CategoriaDrop.COMIDA_SALUDABLE, 6.0, 2.0, 25, 5, ahora.minusMinutes(1), ahora.plusMinutes(45), 45);
+        CampaniaDrop campSolapada = new CampaniaDrop("D-VF6", "Concierto VF", "Solape", com, CategoriaDrop.CULTURA, 6.0, 2.0, 25, 5, ahora.minusMinutes(1), ahora.plusMinutes(45), 45);
         ResultadoReserva rSolape = srvPrueba.reclamarCupo(altaRep, campSolapada, ahora);
         modeloVF.addRow(new Object[]{
                 "VF06", "Límite / Regla", "Restricción: sin 2 cupos simultáneos",

@@ -245,11 +245,14 @@ public class ReservasWaitlistService {
         pase.getCampania().getComercio().incrementarCanjes();
         pase.getEstudiante().registrarAsistencia(pase.getCampania().getAhorroPorPase());
 
+        String detalleCobro = pase.getCampania().esGratuito()
+                ? "Acceso gratuito con pase QR"
+                : "Cobra $" + String.format("%.2f", pase.getCampania().getPrecioConPase());
         return new ResultadoValidacionQR(
                 true,
                 pase,
                 "¡Pase VÁLIDO! Cupo #" + pase.getNumeroCupo() + " de " + pase.getEstudiante().getNombre()
-                        + " · Cobra $" + String.format("%.2f", pase.getCampania().getPrecioConPase()));
+                        + " · " + detalleCobro);
     }
 
     /**

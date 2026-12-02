@@ -1,23 +1,23 @@
 package com.quitodrop.model;
 
 /**
- * Nodo geográfico dentro del grafo del sector norte/universitario de Quito.
+ * Nodo geográfico dentro del grafo de eventos y corredores culturales de Quito.
  */
 public class NodoUbicacion {
 
     public enum TipoNodo {
         CAMPUS,
-        GASTRONOMIA,
-        EVENTO,
-        REFERENCIA
+        ESCENARIO,
+        TEATRO,
+        FERIA_MUSEO
     }
 
     private final String id;
     private final String nombre;
     private final String sector;
     private final TipoNodo tipo;
-    private final double coordX; // Coordenada normalizada [0..1] para visualización en mapa
-    private final double coordY; // Coordenada normalizada [0..1] para visualización en mapa
+    private final double coordX;
+    private final double coordY;
 
     public NodoUbicacion(String id, String nombre, String sector, TipoNodo tipo, double coordX, double coordY) {
         this.id = id;

@@ -17,14 +17,18 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Carga y cachea fotografías reales de los platos y eventos en assets/images/,
- * resolviendo rutas de forma robusta desde cualquier directorio de trabajo o classpath.
+ * Carga y cachea fotografías locales de los eventos de Quito en assets/images/,
+ * dibujándolas con recorte proporcional (object-fit: cover) y esquinas redondeadas.
  */
 public final class ImagenesDrop {
 
     private static final Map<String, BufferedImage> CACHE = new HashMap<>();
 
     private ImagenesDrop() {
+    }
+
+    public static void limpiarCache() {
+        CACHE.clear();
     }
 
     public static BufferedImage obtenerImagen(String campaniaId, CategoriaDrop categoria) {
@@ -42,7 +46,6 @@ public final class ImagenesDrop {
     }
 
     private static BufferedImage cargarPorNombre(String nombreArchivo) {
-        // 1. Intentar desde classpath (/images/...)
         try (InputStream is = ImagenesDrop.class.getResourceAsStream("/images/" + nombreArchivo)) {
             if (is != null) {
                 BufferedImage img = ImageIO.read(is);
@@ -53,7 +56,6 @@ public final class ImagenesDrop {
         } catch (Exception ignored) {
         }
 
-        // 2. Intentar rutas relativas habituales
         File[] candidatos = new File[]{
                 new File("assets/images/" + nombreArchivo),
                 new File("QuitoDrop/assets/images/" + nombreArchivo),
@@ -71,7 +73,6 @@ public final class ImagenesDrop {
             }
         }
 
-        // 3. Resolver relativo a la ubicación de la clase compilada (bin/ -> ../assets/images/)
         try {
             URL loc = Main.class.getProtectionDomain().getCodeSource().getLocation();
             if (loc != null) {
@@ -94,9 +95,6 @@ public final class ImagenesDrop {
         return null;
     }
 
-    /**
-     * Pinta la foto con recorte centrado (cover) y degradado suave para legibilidad de píldoras.
-     */
     public static boolean pintarCoverRedondeado(Graphics2D g2, BufferedImage img, int w, int h, int radio) {
         if (img == null || w <= 0 || h <= 0) {
             return false;
@@ -130,7 +128,7 @@ public final class ImagenesDrop {
         g2.setClip(clip);
         g2.drawImage(img, 0, 0, w, h, sx1, sy1, sx2, sy2, null);
 
-        g2.setPaint(new GradientPaint(0, 0, new Color(15, 23, 42, 75), 0, h * 0.55f, new Color(15, 23, 42, 0)));
+        g2.setPaint(new GradientPaint(0, 0, new Color(15, 23, 42, 82), 0, h * 0.55f, new Color(15, 23, 42, 0)));
         g2.fillRect(0, 0, w, h);
 
         g2.setClip(null);
@@ -151,17 +149,18 @@ public final class ImagenesDrop {
             case "DROP-07" -> "drop_07.jpg";
             case "DROP-08" -> "drop_08.jpg";
             case "DROP-09" -> "drop_09.jpg";
+            case "DROP-10" -> "drop_10.jpg";
             default -> fallbackPorCategoria(cat);
         };
     }
 
     private static String fallbackPorCategoria(CategoriaDrop cat) {
         return switch (cat) {
-            case COMIDA_RAPIDA -> "drop_07.jpg";
-            case COMIDA_SALUDABLE -> "drop_09.jpg";
-            case VEGETARIANA -> "drop_03.jpg";
-            case CAFE -> "drop_04.jpg";
-            case EVENTO_CULTURAL -> "drop_05.jpg";
+            case MUSICA -> "drop_01.jpg";
+            case TEATRO -> "drop_04.jpg";
+            case CULTURA -> "drop_05.jpg";
+            case DESFILES -> "drop_08.jpg";
+            case FERIAS -> "drop_09.jpg";
         };
     }
 }

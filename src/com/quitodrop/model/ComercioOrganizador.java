@@ -1,7 +1,7 @@
 package com.quitodrop.model;
 
 /**
- * Representa a una microempresa gastronómica u organizador de eventos culturales/universitarios.
+ * Representa a un espacio cultural, teatro, festival u organizador de eventos en Quito.
  */
 public class ComercioOrganizador extends Participante {
 
@@ -57,6 +57,6 @@ public class ComercioOrganizador extends Participante {
 
     @Override
     public String getTipoRol() {
-        return esOrganizadorEventos ? "Organizador de Eventos" : "Microempresa Gastronómica";
+        return esOrganizadorEventos ? "Organizador de Eventos" : "Espacio Cultural";
     }
 }

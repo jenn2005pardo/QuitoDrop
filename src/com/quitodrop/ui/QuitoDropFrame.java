@@ -59,8 +59,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Interfaz estilo app moderna (inspirada en Quickito) con fotografías reales de platos y eventos,
- * tarjetas interactivas, modales de detalle y celebración QR, dock inferior y verificación Progreso 2.
+ * Interfaz estilo app moderna para eventos en Quito (Fin de semana 4-6 diciembre · Fiestas de Quito).
+ * Incluye tarjetas con fotos reales, reserva de pases QR, Smart Waitlist, mapa Dijkstra/BFS y verificación.
  */
 public class QuitoDropFrame extends JFrame {
 
@@ -74,7 +74,7 @@ public class QuitoDropFrame extends JFrame {
 
     private final QuitoDropFacade facade;
 
-    private boolean modoEstudiante = true;
+    private boolean modoAsistente = true;
     private String vistaActual = VISTA_INICIO;
     private CategoriaDrop categoriaSeleccionada = null;
 
@@ -87,25 +87,25 @@ public class QuitoDropFrame extends JFrame {
     // Cabecera Hero
     private JLabel lblSaludoHero;
     private JLabel lblSubtituloHero;
-    private JComboBox<EstudianteUsuario> comboEstudianteActivo;
-    private JComboBox<String> comboCampus;
+    private JComboBox<EstudianteUsuario> comboUsuarioActivo;
+    private JComboBox<String> comboZona;
     private JButton btnModoRol;
 
     // Inicio
     private final Map<String, JButton> botonesCategoria = new LinkedHashMap<>();
     private JComboBox<CriterioOrden> comboOrden;
     private JSpinner spinnerPrecioMax;
-    private JPanel gridCampanias;
+    private JPanel gridEventos;
     private JLabel lblTituloFeed;
 
-    // Mapa & Plan Cruzado
+    // Mapa & Circuito Multi-Evento
     private MapaGrafoPanel mapaGrafoPanel;
     private JComboBox<NodoUbicacion> comboOrigenMapa;
     private JComboBox<NodoUbicacion> comboDestinoMapa;
     private JSpinner spinnerSaltosBFS;
     private JLabel lblResumenRuta;
-    private JComboBox<CampaniaDrop> comboCampaniaCruzada;
-    private JPanel panelTarjetasCruzadas;
+    private JComboBox<CampaniaDrop> comboEventoCircuito;
+    private JPanel panelTarjetasCircuito;
 
     // Mis Pases & Waitlist
     private JPanel panelListaPases;
@@ -119,9 +119,9 @@ public class QuitoDropFrame extends JFrame {
     private JLabel lblKpiFaltas;
     private JPanel panelListaRanking;
 
-    // Local / Admin
-    private JComboBox<ComercioOrganizador> comboComercioLocal;
-    private JPanel panelKpisLocal;
+    // Organizador / Admin
+    private JComboBox<ComercioOrganizador> comboOrganizador;
+    private JPanel panelKpisOrganizador;
     private JTextField txtSimCosto;
     private JTextField txtSimPrecioNormal;
     private JTextField txtSimDescuento;
@@ -161,10 +161,10 @@ public class QuitoDropFrame extends JFrame {
     }
 
     private void configurarVentana() {
-        setTitle("QuitoDrop — Flash Drops, Prioridad y Rutas (Quito)");
+        setTitle("QuitoDrop Eventos — Agenda Fin de Semana Quito (4–6 Dic)");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1120, 860);
-        setMinimumSize(new Dimension(940, 700));
+        setSize(1140, 860);
+        setMinimumSize(new Dimension(960, 700));
         setLocationRelativeTo(null);
     }
 
@@ -184,9 +184,9 @@ public class QuitoDropFrame extends JFrame {
         panelContenido.add(construirVistaMapa(), VISTA_MAPA);
         panelContenido.add(construirVistaMisPases(), VISTA_PASES);
         panelContenido.add(construirVistaPerfil(), VISTA_PERFIL);
-        panelContenido.add(construirVistaLocalPanel(), VISTA_LOCAL_PANEL);
+        panelContenido.add(construirVistaOrganizadorPanel(), VISTA_LOCAL_PANEL);
         panelContenido.add(construirVistaValidarQR(), VISTA_LOCAL_QR);
-        panelContenido.add(construirVistaCrearDrop(), VISTA_LOCAL_CREAR);
+        panelContenido.add(construirVistaCrearEvento(), VISTA_LOCAL_CREAR);
 
         root.add(panelContenido, BorderLayout.CENTER);
         root.add(construirDockInferior(), BorderLayout.SOUTH);
@@ -220,7 +220,7 @@ public class QuitoDropFrame extends JFrame {
         marca.setOpaque(false);
         JLabel logo = TemaQuitoDrop.crearPill("qd", new Color(255, 107, 74), Color.WHITE);
         logo.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        JLabel nombreApp = new JLabel("quitodrop");
+        JLabel nombreApp = new JLabel("quitodrop eventos");
         nombreApp.setFont(new Font("Segoe UI", Font.BOLD, 20));
         nombreApp.setForeground(Color.WHITE);
         marca.add(logo);
@@ -229,38 +229,39 @@ public class QuitoDropFrame extends JFrame {
         JPanel controles = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         controles.setOpaque(false);
 
-        comboEstudianteActivo = new JComboBox<>();
+        comboUsuarioActivo = new JComboBox<>();
         for (int i = 0; i < Math.min(5, facade.getEstudiantes().size()); i++) {
-            comboEstudianteActivo.addItem(facade.getEstudiantes().get(i));
+            comboUsuarioActivo.addItem(facade.getEstudiantes().get(i));
         }
-        comboEstudianteActivo.addActionListener(e -> {
-            EstudianteUsuario sel = (EstudianteUsuario) comboEstudianteActivo.getSelectedItem();
+        comboUsuarioActivo.addActionListener(e -> {
+            EstudianteUsuario sel = (EstudianteUsuario) comboUsuarioActivo.getSelectedItem();
             if (sel != null) {
                 facade.setEstudianteActual(sel);
                 refrescarTodo();
             }
         });
 
-        comboCampus = new JComboBox<>(new String[]{"UDLA Granados", "UDLA Park", "El Batán"});
-        comboCampus.addActionListener(e -> {
-            String sel = (String) comboCampus.getSelectedItem();
+        comboZona = new JComboBox<>(new String[]{"UDLA Granados", "UDLA Park", "Ágora CCE", "Centro Histórico"});
+        comboZona.addActionListener(e -> {
+            String sel = (String) comboZona.getSelectedItem();
             String nodo = switch (sel) {
                 case "UDLA Park" -> "N_UDLA_PARK";
-                case "El Batán" -> "N_EL_BATAN";
+                case "Ágora CCE" -> "N_CCE";
+                case "Centro Histórico" -> "N_SUCRE";
                 default -> "N_UDLA_GRANADOS";
             };
             facade.getEstudianteActual().setNodoSectorId(nodo);
             refrescarTodo();
         });
 
-        btnModoRol = TemaQuitoDrop.botonPill("Cambiar a Local", new Color(255, 255, 255, 235), TemaQuitoDrop.INDIGO_PRIMARIO);
+        btnModoRol = TemaQuitoDrop.botonPill("Modo Organizador", new Color(255, 255, 255, 235), TemaQuitoDrop.INDIGO_PRIMARIO);
         btnModoRol.addActionListener(e -> alternarModoRol());
 
         JButton btnDemo = TemaQuitoDrop.botonPill("Demo & Progreso 2", TemaQuitoDrop.NAVY_PILL, Color.WHITE);
         btnDemo.addActionListener(e -> mostrarMenuDemo(btnDemo));
 
-        controles.add(comboEstudianteActivo);
-        controles.add(comboCampus);
+        controles.add(comboUsuarioActivo);
+        controles.add(comboZona);
         controles.add(btnModoRol);
         controles.add(btnDemo);
 
@@ -277,7 +278,7 @@ public class QuitoDropFrame extends JFrame {
         lblSaludoHero.setForeground(Color.WHITE);
         lblSaludoHero.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
 
-        lblSubtituloHero = new JLabel("9 drops activos cerca de UDLA Granados y UDLA Park");
+        lblSubtituloHero = new JLabel("Eventos en Quito este fin de semana (4–6 de diciembre · Fiestas de Quito)");
         lblSubtituloHero.setFont(TemaQuitoDrop.FUENTE_NORMAL);
         lblSubtituloHero.setForeground(new Color(224, 231, 255));
         lblSubtituloHero.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
@@ -300,7 +301,7 @@ public class QuitoDropFrame extends JFrame {
         };
         aviso.setOpaque(false);
         aviso.setBorder(BorderFactory.createEmptyBorder(7, 14, 7, 14));
-        JLabel lblAviso = new JLabel("UDLA · ISWZ2102 Programación III — Locales reales de Quito con TablaHash O(1), Max-Heap, ArbolBST, MergeSort y Dijkstra.");
+        JLabel lblAviso = new JLabel("Agenda Fin de Semana Quito (4–6 dic 2026) · Quitofest, Teatros Municipales, Desfile Norte y Museos con TablaHash, Max-Heap, ArbolBST y Dijkstra.");
         lblAviso.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
         lblAviso.setForeground(TemaQuitoDrop.AMBAR_BANNER_FG);
         aviso.add(lblAviso, BorderLayout.CENTER);
@@ -333,21 +334,21 @@ public class QuitoDropFrame extends JFrame {
         panelNavInferior.setOpaque(false);
         panelNavInferior.setBorder(BorderFactory.createEmptyBorder(6, 16, 6, 16));
 
-        JPanel dockEstudiante = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 2));
-        dockEstudiante.setOpaque(false);
-        dockEstudiante.add(crearBotonNav(VISTA_INICIO, "Inicio", "INICIO"));
-        dockEstudiante.add(crearBotonNav(VISTA_MAPA, "Mapa", "MAPA"));
-        dockEstudiante.add(crearBotonNav(VISTA_PASES, "Mis pases", "PASES"));
-        dockEstudiante.add(crearBotonNav(VISTA_PERFIL, "Perfil", "PERFIL"));
+        JPanel dockAsistente = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 2));
+        dockAsistente.setOpaque(false);
+        dockAsistente.add(crearBotonNav(VISTA_INICIO, "Eventos", "INICIO"));
+        dockAsistente.add(crearBotonNav(VISTA_MAPA, "Mapa", "MAPA"));
+        dockAsistente.add(crearBotonNav(VISTA_PASES, "Mis pases", "PASES"));
+        dockAsistente.add(crearBotonNav(VISTA_PERFIL, "Perfil", "PERFIL"));
 
-        JPanel dockLocal = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 2));
-        dockLocal.setOpaque(false);
-        dockLocal.add(crearBotonNav(VISTA_LOCAL_PANEL, "Panel", "PANEL"));
-        dockLocal.add(crearBotonNav(VISTA_LOCAL_QR, "Validar QR", "QR"));
-        dockLocal.add(crearBotonNav(VISTA_LOCAL_CREAR, "Crear drop", "CREAR"));
+        JPanel dockOrganizador = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 2));
+        dockOrganizador.setOpaque(false);
+        dockOrganizador.add(crearBotonNav(VISTA_LOCAL_PANEL, "Panel", "PANEL"));
+        dockOrganizador.add(crearBotonNav(VISTA_LOCAL_QR, "Validar QR", "QR"));
+        dockOrganizador.add(crearBotonNav(VISTA_LOCAL_CREAR, "Publicar evento", "CREAR"));
 
-        panelNavInferior.add(dockEstudiante, "ESTUDIANTE");
-        panelNavInferior.add(dockLocal, "LOCAL");
+        panelNavInferior.add(dockAsistente, "ASISTENTE");
+        panelNavInferior.add(dockOrganizador, "ORGANIZADOR");
 
         wrapper.add(panelNavInferior);
         return wrapper;
@@ -370,14 +371,14 @@ public class QuitoDropFrame extends JFrame {
     }
 
     private void alternarModoRol() {
-        modoEstudiante = !modoEstudiante;
-        if (modoEstudiante) {
-            btnModoRol.setText("Cambiar a Local");
-            navInferiorLayout.show(panelNavInferior, "ESTUDIANTE");
+        modoAsistente = !modoAsistente;
+        if (modoAsistente) {
+            btnModoRol.setText("Modo Organizador");
+            navInferiorLayout.show(panelNavInferior, "ASISTENTE");
             navegarA(VISTA_INICIO);
         } else {
-            btnModoRol.setText("Cambiar a Estudiante");
-            navInferiorLayout.show(panelNavInferior, "LOCAL");
+            btnModoRol.setText("Modo Asistente");
+            navInferiorLayout.show(panelNavInferior, "ORGANIZADOR");
             navegarA(VISTA_LOCAL_PANEL);
         }
     }
@@ -399,11 +400,11 @@ public class QuitoDropFrame extends JFrame {
     private void mostrarMenuDemo(Component invoker) {
         JPopupMenu menu = new JPopupMenu();
 
-        JMenuItem itemPico = new JMenuItem("Simular hora pico (llenar cupos)");
+        JMenuItem itemPico = new JMenuItem("Simular alta demanda (llenar cupos)");
         itemPico.addActionListener(e -> {
             int n = facade.simularHoraPico();
             refrescarTodo();
-            JOptionPane.showMessageDialog(this, "Se simularon " + n + " nuevas reservas en hora pico.", "Hora Pico", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Se simularon " + n + " nuevas reservas en eventos.", "Alta Demanda", JOptionPane.INFORMATION_MESSAGE);
         });
 
         JMenuItem itemInasistencia = new JMenuItem("Simular inasistencia (promover Waitlist)");
@@ -416,7 +417,7 @@ public class QuitoDropFrame extends JFrame {
         JMenuItem itemVF = new JMenuItem("Abrir Verificación Progreso 2 (VF01 - VF06)");
         itemVF.addActionListener(e -> abrirDialogoVerificacion());
 
-        JMenuItem itemReiniciar = new JMenuItem("Reiniciar datos demo");
+        JMenuItem itemReiniciar = new JMenuItem("Reiniciar agenda demo");
         itemReiniciar.addActionListener(e -> {
             facade.reiniciarDemo();
             refrescarTodo();
@@ -439,7 +440,7 @@ public class QuitoDropFrame extends JFrame {
         dialogo.setVisible(true);
     }
 
-    // ==================== INICIO (QUICKITO FEED CON FOTOS) ====================
+    // ==================== INICIO (EVENTOS QUITO) ====================
 
     private JPanel construirVistaInicio() {
         JPanel panel = new JPanel(new BorderLayout(0, 10));
@@ -453,9 +454,11 @@ public class QuitoDropFrame extends JFrame {
         chipsPanel.add(crearChipCategoria(null, "Todos"));
         for (CategoriaDrop cat : CategoriaDrop.values()) {
             String corto = switch (cat) {
-                case VEGETARIANA -> "Vegetariana";
-                case CAFE -> "Café";
-                default -> cat.getEtiqueta();
+                case MUSICA -> "Música";
+                case TEATRO -> "Teatro";
+                case CULTURA -> "Cultura";
+                case DESFILES -> "Desfiles";
+                case FERIAS -> "Ferias";
             };
             chipsPanel.add(crearChipCategoria(cat, corto));
         }
@@ -464,10 +467,10 @@ public class QuitoDropFrame extends JFrame {
         ordenPanel.setOpaque(false);
         comboOrden = new JComboBox<>(CriterioOrden.values());
         comboOrden.addActionListener(e -> refrescarCatalogo());
-        spinnerPrecioMax = new JSpinner(new SpinnerNumberModel(10.0, 1.0, 25.0, 0.5));
+        spinnerPrecioMax = new JSpinner(new SpinnerNumberModel(15.0, 0.0, 30.0, 1.0));
         spinnerPrecioMax.addChangeListener(e -> refrescarCatalogo());
 
-        lblTituloFeed = new JLabel("Activos (9)");
+        lblTituloFeed = new JLabel("Eventos (10)");
         lblTituloFeed.setFont(TemaQuitoDrop.FUENTE_SUBTITULO);
         lblTituloFeed.setForeground(TemaQuitoDrop.TEXTO_OSCURO);
 
@@ -479,12 +482,12 @@ public class QuitoDropFrame extends JFrame {
         barra.add(chipsPanel, BorderLayout.WEST);
         barra.add(ordenPanel, BorderLayout.EAST);
 
-        gridCampanias = new JPanel(new GridLayout(0, 2, 16, 16));
-        gridCampanias.setOpaque(false);
+        gridEventos = new JPanel(new GridLayout(0, 2, 16, 16));
+        gridEventos.setOpaque(false);
 
         JPanel gridWrapper = new JPanel(new BorderLayout());
         gridWrapper.setOpaque(false);
-        gridWrapper.add(gridCampanias, BorderLayout.NORTH);
+        gridWrapper.add(gridEventos, BorderLayout.NORTH);
 
         JScrollPane scroll = new JScrollPane(gridWrapper);
         scroll.setBorder(null);
@@ -529,7 +532,7 @@ public class QuitoDropFrame extends JFrame {
         }
     }
 
-    private JPanel crearTarjetaDropApp(CampaniaDrop c, LocalDateTime ahora) {
+    private JPanel crearTarjetaEventoApp(CampaniaDrop c, LocalDateTime ahora) {
         PanelTarjeta card = new PanelTarjeta();
         card.setBorder(BorderFactory.createEmptyBorder(0, 0, 14, 0));
         card.setLayout(new BorderLayout(0, 8));
@@ -542,7 +545,6 @@ public class QuitoDropFrame extends JFrame {
             default -> urgencia.contains("Últimos") ? TemaQuitoDrop.CORAL_URGENCIA : TemaQuitoDrop.ESMERALDA_EXITO;
         };
 
-        // 1. Banner con fotografía real del plato o evento (o ilustración fallback)
         BufferedImage foto = ImagenesDrop.obtenerImagen(c.getId(), c.getCategoria());
         JPanel banner = new JPanel(new BorderLayout()) {
             @Override
@@ -554,7 +556,7 @@ public class QuitoDropFrame extends JFrame {
                     IconosVectoriales.pintarBannerDrop(
                             g2, getWidth(), getHeight(),
                             c.getCategoria(), c.getTitulo(),
-                            "-" + (int) c.getPorcentajeDescuento() + "%", urgencia, colorUrg);
+                            c.esGratuito() ? "GRATIS" : "-" + (int) c.getPorcentajeDescuento() + "%", urgencia, colorUrg);
                 }
                 g2.dispose();
             }
@@ -566,7 +568,7 @@ public class QuitoDropFrame extends JFrame {
         banner.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                mostrarDetalleDrop(c);
+                mostrarDetalleEvento(c);
             }
         });
 
@@ -574,15 +576,16 @@ public class QuitoDropFrame extends JFrame {
         topPills.setOpaque(false);
         JPanel leftPills = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         leftPills.setOpaque(false);
-        leftPills.add(TemaQuitoDrop.crearPill("-" + (int) c.getPorcentajeDescuento() + "% OFF", Color.WHITE, TemaQuitoDrop.INDIGO_PRIMARIO));
+        String badgePrecio = c.esGratuito() ? "ENTRADA LIBRE" : "-" + (int) c.getPorcentajeDescuento() + "% OFF";
+        Color fgPrecio = c.esGratuito() ? TemaQuitoDrop.ESMERALDA_EXITO : TemaQuitoDrop.INDIGO_PRIMARIO;
+        leftPills.add(TemaQuitoDrop.crearPill(badgePrecio, Color.WHITE, fgPrecio));
         leftPills.add(TemaQuitoDrop.crearPill(urgencia, colorUrg, Color.WHITE));
 
-        JLabel pillVer = TemaQuitoDrop.crearPill("Ver detalle", new Color(17, 24, 39, 175), Color.WHITE);
+        JLabel pillFecha = TemaQuitoDrop.crearPill(c.getHorarioEvento(), new Color(17, 24, 39, 185), Color.WHITE);
         topPills.add(leftPills, BorderLayout.WEST);
-        topPills.add(pillVer, BorderLayout.EAST);
+        topPills.add(pillFecha, BorderLayout.EAST);
         banner.add(topPills, BorderLayout.NORTH);
 
-        // 2. Cuerpo de tarjeta
         JPanel body = new JPanel();
         body.setOpaque(false);
         body.setBorder(BorderFactory.createEmptyBorder(2, 16, 0, 16));
@@ -592,11 +595,11 @@ public class QuitoDropFrame extends JFrame {
                 facade.getEstudianteActual().getNodoSectorId(),
                 c.getComercio().getNodoSectorId());
 
-        JPanel filaLocal = new JPanel(new BorderLayout(8, 0));
-        filaLocal.setOpaque(false);
-        filaLocal.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel filaRecinto = new JPanel(new BorderLayout(8, 0));
+        filaRecinto.setOpaque(false);
+        filaRecinto.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel avatarLocal = new JPanel(new BorderLayout()) {
+        JPanel avatarRecinto = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -607,46 +610,49 @@ public class QuitoDropFrame extends JFrame {
                 super.paintComponent(g);
             }
         };
-        avatarLocal.setOpaque(false);
-        avatarLocal.setPreferredSize(new Dimension(34, 34));
+        avatarRecinto.setOpaque(false);
+        avatarRecinto.setPreferredSize(new Dimension(34, 34));
         JLabel ico = new JLabel(IconosVectoriales.paraCategoria(c.getCategoria(), 18, TemaQuitoDrop.INDIGO_PRIMARIO), SwingConstants.CENTER);
-        avatarLocal.add(ico, BorderLayout.CENTER);
+        avatarRecinto.add(ico, BorderLayout.CENTER);
 
-        JPanel textosLocal = new JPanel();
-        textosLocal.setOpaque(false);
-        textosLocal.setLayout(new BoxLayout(textosLocal, BoxLayout.Y_AXIS));
-        JLabel lblNombreLocal = new JLabel(c.getComercio().getNombre());
-        lblNombreLocal.setFont(TemaQuitoDrop.FUENTE_NEGRITA);
-        lblNombreLocal.setForeground(TemaQuitoDrop.TEXTO_OSCURO);
-        JLabel lblCaminata = new JLabel(ruta.getTiempoTotalMinutos() + " min a pie · " + c.getComercio().getSector());
-        lblCaminata.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
-        lblCaminata.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
-        textosLocal.add(lblNombreLocal);
-        textosLocal.add(lblCaminata);
+        JPanel textosRecinto = new JPanel();
+        textosRecinto.setOpaque(false);
+        textosRecinto.setLayout(new BoxLayout(textosRecinto, BoxLayout.Y_AXIS));
+        JLabel lblNombreRecinto = new JLabel(c.getComercio().getNombre());
+        lblNombreRecinto.setFont(TemaQuitoDrop.FUENTE_NEGRITA);
+        lblNombreRecinto.setForeground(TemaQuitoDrop.TEXTO_OSCURO);
+        JLabel lblTraslado = new JLabel(ruta.getTiempoTotalMinutos() + " min traslado · " + c.getComercio().getSector());
+        lblTraslado.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
+        lblTraslado.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
+        textosRecinto.add(lblNombreRecinto);
+        textosRecinto.add(lblTraslado);
 
-        JPanel localLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        localLeft.setOpaque(false);
-        localLeft.add(avatarLocal);
-        localLeft.add(textosLocal);
+        JPanel recintoLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        recintoLeft.setOpaque(false);
+        recintoLeft.add(avatarRecinto);
+        recintoLeft.add(textosRecinto);
 
         String tiempoTexto = switch (c.getEstado()) {
-            case PROXIMA -> "En " + (c.segundosHastaInicio(ahora) / 60) + " min";
+            case PROXIMA -> "Abre en " + (c.segundosHastaInicio(ahora) / 60) + " min";
             case FINALIZADA -> "Cerrado";
             default -> c.minutosRestantes(ahora) + " min";
         };
         JLabel pillTiempo = TemaQuitoDrop.crearPill(tiempoTexto, TemaQuitoDrop.ROSA_TIMER_BG, TemaQuitoDrop.ROSA_TIMER_FG);
 
-        filaLocal.add(localLeft, BorderLayout.CENTER);
-        filaLocal.add(pillTiempo, BorderLayout.EAST);
+        filaRecinto.add(recintoLeft, BorderLayout.CENTER);
+        filaRecinto.add(pillTiempo, BorderLayout.EAST);
 
         JLabel lblTitulo = new JLabel(c.getTitulo());
         lblTitulo.setFont(TemaQuitoDrop.FUENTE_SUBTITULO);
         lblTitulo.setForeground(TemaQuitoDrop.TEXTO_OSCURO);
         lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblPrecio = new JLabel(String.format(
-                "<html><b style='font-size:15px;color:#4F46E5'>$%.2f</b>  <span style='text-decoration:line-through;color:#94A3B8'>$%.2f</span>  <span style='color:#059669;font-weight:bold'>Ahorras $%.2f</span></html>",
-                c.getPrecioConPase(), c.getPrecioNormal(), c.getAhorroPorPase()));
+        String htmlPrecio = c.esGratuito()
+                ? "<html><b style='font-size:14px;color:#059669'>Gratuito con pase QR</b> <span style='color:#64748B'>· Cupo prioritario</span></html>"
+                : String.format(
+                        "<html><b style='font-size:15px;color:#4F46E5'>$%.2f</b>  <span style='text-decoration:line-through;color:#94A3B8'>$%.2f</span>  <span style='color:#059669;font-weight:bold'>Ahorras $%.2f</span></html>",
+                        c.getPrecioConPase(), c.getPrecioNormal(), c.getAhorroPorPase());
+        JLabel lblPrecio = new JLabel(htmlPrecio);
         lblPrecio.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         int disp = c.getLote().getCuposDisponibles();
@@ -657,7 +663,7 @@ public class QuitoDropFrame extends JFrame {
         barra.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel lblCupos = new JLabel(disp > 0
-                ? "Quedan " + disp + " de " + max + " cupos VIP"
+                ? "Quedan " + disp + " de " + max + " pases VIP"
                 : "Agotado (" + max + "/" + max + ") · " + c.getLote().tamanioWaitlist() + " en lista de espera");
         lblCupos.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
         lblCupos.setForeground(disp > 0 ? TemaQuitoDrop.TEXTO_SECUNDARIO : TemaQuitoDrop.AMBAR_ALERTA);
@@ -669,17 +675,17 @@ public class QuitoDropFrame extends JFrame {
 
         JButton btnReservar = c.getLote().estaAgotado()
                 ? TemaQuitoDrop.botonPill("Unirme a la lista de espera", TemaQuitoDrop.AMBAR_ALERTA, Color.WHITE)
-                : TemaQuitoDrop.botonGradiente("Reservar mi pase");
+                : TemaQuitoDrop.botonGradiente("Reservar mi entrada");
         btnReservar.setEnabled(c.getEstado() == EstadoCampania.ACTIVA || c.getEstado() == EstadoCampania.AGOTADA);
         btnReservar.addActionListener(e -> ejecutarReservaConCelebracion(c));
 
         JButton btnMapa = TemaQuitoDrop.botonPill("Mapa", new Color(238, 242, 255), TemaQuitoDrop.INDIGO_PRIMARIO);
-        btnMapa.addActionListener(e -> abrirEnMapaYPlanCruzado(c));
+        btnMapa.addActionListener(e -> abrirEnMapaYCircuito(c));
 
         acciones.add(btnReservar, BorderLayout.CENTER);
         acciones.add(btnMapa, BorderLayout.EAST);
 
-        body.add(filaLocal);
+        body.add(filaRecinto);
         body.add(Box.createVerticalStrut(6));
         body.add(lblTitulo);
         body.add(Box.createVerticalStrut(3));
@@ -696,10 +702,10 @@ public class QuitoDropFrame extends JFrame {
         return card;
     }
 
-    private void mostrarDetalleDrop(CampaniaDrop c) {
+    private void mostrarDetalleEvento(CampaniaDrop c) {
         LocalDateTime ahora = LocalDateTime.now();
-        JDialog dlg = new JDialog(this, c.getComercio().getNombre() + " · Detalle del Drop", true);
-        dlg.setSize(480, 560);
+        JDialog dlg = new JDialog(this, c.getComercio().getNombre() + " · Detalle del Evento", true);
+        dlg.setSize(490, 560);
         dlg.setLocationRelativeTo(this);
 
         PanelFondoPastel bg = new PanelFondoPastel();
@@ -714,14 +720,14 @@ public class QuitoDropFrame extends JFrame {
                 Graphics2D g2 = (Graphics2D) g.create();
                 if (!ImagenesDrop.pintarCoverRedondeado(g2, foto, getWidth(), getHeight(), 18)) {
                     IconosVectoriales.pintarBannerDrop(g2, getWidth(), getHeight(), c.getCategoria(),
-                            c.getTitulo(), "-" + (int) c.getPorcentajeDescuento() + "%",
+                            c.getTitulo(), c.esGratuito() ? "GRATIS" : "-" + (int) c.getPorcentajeDescuento() + "%",
                             c.getClasificacionUrgencia(ahora), TemaQuitoDrop.INDIGO_PRIMARIO);
                 }
                 g2.dispose();
             }
         };
         banner.setOpaque(false);
-        banner.setPreferredSize(new Dimension(440, 210));
+        banner.setPreferredSize(new Dimension(450, 210));
 
         PanelTarjeta info = new PanelTarjeta();
         info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
@@ -732,18 +738,21 @@ public class QuitoDropFrame extends JFrame {
 
         JLabel lblTit = new JLabel(c.getTitulo());
         lblTit.setFont(TemaQuitoDrop.FUENTE_TITULO);
-        JLabel lblCom = new JLabel(c.getComercio().getNombre() + " · " + ruta.getTiempoTotalMinutos() + " min a pie (" + ruta.getDistanciaTotalMetros() + " m)");
+        JLabel lblCom = new JLabel(c.getHorarioEvento() + " · " + c.getComercio().getNombre() + " (" + ruta.getTiempoTotalMinutos() + " min)");
         lblCom.setFont(TemaQuitoDrop.FUENTE_NEGRITA);
         lblCom.setForeground(TemaQuitoDrop.INDIGO_PRIMARIO);
 
-        JLabel lblDesc = new JLabel("<html><body style='width:380px'>" + c.getDescripcion() + "<br><br>"
+        JLabel lblDesc = new JLabel("<html><body style='width:390px'>" + c.getDescripcion() + "<br><br>"
                 + "<b>Ruta óptima (Dijkstra):</b> " + ruta.formatearCamino() + "<br>"
-                + "<b>Ventana de redención QR:</b> " + c.getVentanaRedencionMinutos() + " min desde la emisión.</body></html>");
+                + "<b>Ventana de validación QR:</b> " + c.getVentanaRedencionMinutos() + " min desde la emisión.</body></html>");
         lblDesc.setFont(TemaQuitoDrop.FUENTE_NORMAL);
         lblDesc.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
 
-        JLabel lblPrecio = new JLabel(String.format("Pagas con pase: $%.2f  (Normal: $%.2f · Ahorras $%.2f)",
-                c.getPrecioConPase(), c.getPrecioNormal(), c.getAhorroPorPase()));
+        String txtPrecio = c.esGratuito()
+                ? "Acceso gratuito con pase QR digital (cupos limitados)"
+                : String.format("Entrada con pase: $%.2f (Normal: $%.2f · Ahorras $%.2f)",
+                        c.getPrecioConPase(), c.getPrecioNormal(), c.getAhorroPorPase());
+        JLabel lblPrecio = new JLabel(txtPrecio);
         lblPrecio.setFont(TemaQuitoDrop.FUENTE_SUBTITULO);
         lblPrecio.setForeground(TemaQuitoDrop.ESMERALDA_EXITO);
 
@@ -757,14 +766,14 @@ public class QuitoDropFrame extends JFrame {
 
         JPanel botones = new JPanel(new GridLayout(1, 2, 10, 0));
         botones.setOpaque(false);
-        JButton btnVerMapa = TemaQuitoDrop.botonPill("Ver en Mapa", Color.WHITE, TemaQuitoDrop.INDIGO_PRIMARIO);
+        JButton btnVerMapa = TemaQuitoDrop.botonPill("Ver ruta y circuito", Color.WHITE, TemaQuitoDrop.INDIGO_PRIMARIO);
         btnVerMapa.addActionListener(e -> {
             dlg.dispose();
-            abrirEnMapaYPlanCruzado(c);
+            abrirEnMapaYCircuito(c);
         });
         JButton btnReservar = c.getLote().estaAgotado()
                 ? TemaQuitoDrop.botonPill("Unirme a Waitlist", TemaQuitoDrop.AMBAR_ALERTA, Color.WHITE)
-                : TemaQuitoDrop.botonGradiente("Confirmar mi pase");
+                : TemaQuitoDrop.botonGradiente("Confirmar mi entrada");
         btnReservar.setEnabled(c.getEstado() == EstadoCampania.ACTIVA || c.getEstado() == EstadoCampania.AGOTADA);
         btnReservar.addActionListener(e -> {
             dlg.dispose();
@@ -792,8 +801,8 @@ public class QuitoDropFrame extends JFrame {
 
         if (res.isAsignadoDirecto() && res.getPaseGenerado() != null) {
             PaseQR pase = res.getPaseGenerado();
-            JDialog cele = new JDialog(this, "¡Pase asegurado!", true);
-            cele.setSize(400, 440);
+            JDialog cele = new JDialog(this, "¡Entrada asegurada!", true);
+            cele.setSize(410, 450);
             cele.setLocationRelativeTo(this);
 
             PanelFondoPastel bg = new PanelFondoPastel();
@@ -803,7 +812,7 @@ public class QuitoDropFrame extends JFrame {
             PanelTarjeta card = new PanelTarjeta();
             card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 
-            JLabel pillOk = TemaQuitoDrop.crearPill("¡Pase asegurado! Cupo #" + pase.getNumeroCupo() + " de " + c.getLote().getCapacidadMaxima(),
+            JLabel pillOk = TemaQuitoDrop.crearPill("¡Entrada asegurada! Cupo #" + pase.getNumeroCupo() + " de " + c.getLote().getCapacidadMaxima(),
                     new Color(209, 250, 229), TemaQuitoDrop.ESMERALDA_EXITO);
             pillOk.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -819,8 +828,10 @@ public class QuitoDropFrame extends JFrame {
             lblTok.setForeground(TemaQuitoDrop.INDIGO_PRIMARIO);
             lblTok.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-            JLabel lblHint = new JLabel(String.format("Pagas $%.2f en %s · Vence en %d min",
-                    c.getPrecioConPase(), c.getComercio().getNombre(), c.getVentanaRedencionMinutos()));
+            String infoCosto = c.esGratuito()
+                    ? "Acceso gratuito · " + c.getHorarioEvento()
+                    : String.format("Pagas $%.2f en puerta · %s", c.getPrecioConPase(), c.getHorarioEvento());
+            JLabel lblHint = new JLabel(infoCosto);
             lblHint.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
             lblHint.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
             lblHint.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -851,7 +862,7 @@ public class QuitoDropFrame extends JFrame {
         }
     }
 
-    // ==================== MAPA & PLAN CRUZADO ====================
+    // ==================== MAPA & CIRCUITO MULTI-EVENTO ====================
 
     private JPanel construirVistaMapa() {
         JPanel panel = new JPanel(new BorderLayout(14, 0));
@@ -894,44 +905,44 @@ public class QuitoDropFrame extends JFrame {
         cardRuta.add(new JLabel("Ruta óptima:")); cardRuta.add(btnRuta);
         cardRuta.add(lblResumenRuta); cardRuta.add(new JLabel(""));
 
-        PanelTarjeta cardCruzado = new PanelTarjeta();
-        cardCruzado.setLayout(new BorderLayout(8, 8));
+        PanelTarjeta cardCircuito = new PanelTarjeta();
+        cardCircuito.setLayout(new BorderLayout(8, 8));
 
         JPanel headC = new JPanel(new BorderLayout(4, 6));
         headC.setOpaque(false);
-        JLabel lblC = new JLabel("Plan Cruzado (Evento + Comida)");
+        JLabel lblC = new JLabel("Circuito Cultural (Multi-Evento)");
         lblC.setFont(TemaQuitoDrop.FUENTE_SUBTITULO);
-        comboCampaniaCruzada = new JComboBox<>();
-        comboCampaniaCruzada.addActionListener(e -> actualizarPlanCruzado());
+        comboEventoCircuito = new JComboBox<>();
+        comboEventoCircuito.addActionListener(e -> actualizarCircuitoEventos());
         headC.add(lblC, BorderLayout.NORTH);
-        headC.add(comboCampaniaCruzada, BorderLayout.SOUTH);
+        headC.add(comboEventoCircuito, BorderLayout.SOUTH);
 
-        panelTarjetasCruzadas = new JPanel();
-        panelTarjetasCruzadas.setOpaque(false);
-        panelTarjetasCruzadas.setLayout(new BoxLayout(panelTarjetasCruzadas, BoxLayout.Y_AXIS));
+        panelTarjetasCircuito = new JPanel();
+        panelTarjetasCircuito.setOpaque(false);
+        panelTarjetasCircuito.setLayout(new BoxLayout(panelTarjetasCircuito, BoxLayout.Y_AXIS));
 
-        JScrollPane scrollCruzado = new JScrollPane(panelTarjetasCruzadas);
-        scrollCruzado.setBorder(null);
-        scrollCruzado.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollCruzado.setOpaque(false);
-        scrollCruzado.getViewport().setOpaque(false);
+        JScrollPane scrollCircuito = new JScrollPane(panelTarjetasCircuito);
+        scrollCircuito.setBorder(null);
+        scrollCircuito.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollCircuito.setOpaque(false);
+        scrollCircuito.getViewport().setOpaque(false);
 
-        cardCruzado.add(headC, BorderLayout.NORTH);
-        cardCruzado.add(scrollCruzado, BorderLayout.CENTER);
+        cardCircuito.add(headC, BorderLayout.NORTH);
+        cardCircuito.add(scrollCircuito, BorderLayout.CENTER);
 
         derecha.add(cardRuta);
         derecha.add(Box.createVerticalStrut(12));
-        derecha.add(cardCruzado);
+        derecha.add(cardCircuito);
 
         panel.add(mapaCard, BorderLayout.CENTER);
         panel.add(derecha, BorderLayout.EAST);
         return panel;
     }
 
-    private void abrirEnMapaYPlanCruzado(CampaniaDrop c) {
+    private void abrirEnMapaYCircuito(CampaniaDrop c) {
         seleccionarNodoEnCombo(comboOrigenMapa, facade.getEstudianteActual().getNodoSectorId());
         seleccionarNodoEnCombo(comboDestinoMapa, c.getComercio().getNodoSectorId());
-        comboCampaniaCruzada.setSelectedItem(c);
+        comboEventoCircuito.setSelectedItem(c);
         navegarA(VISTA_MAPA);
     }
 
@@ -978,7 +989,7 @@ public class QuitoDropFrame extends JFrame {
     private JPanel crearTarjetaPaseApp(PaseQR p, LocalDateTime ahora) {
         PanelTarjeta card = new PanelTarjeta();
         card.setLayout(new BorderLayout(14, 8));
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 190));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 195));
 
         QrVisualPanel qr = new QrVisualPanel(p.getToken(), 120);
 
@@ -996,15 +1007,18 @@ public class QuitoDropFrame extends JFrame {
         lblCamp.setFont(TemaQuitoDrop.FUENTE_SUBTITULO);
         lblCamp.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblLocal = new JLabel(p.getCampania().getComercio().getNombre() + " · Cupo #" + p.getNumeroCupo());
-        lblLocal.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
-        lblLocal.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
-        lblLocal.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel lblRecinto = new JLabel(p.getCampania().getComercio().getNombre() + " · " + p.getCampania().getHorarioEvento());
+        lblRecinto.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
+        lblRecinto.setForeground(TemaQuitoDrop.TEXTO_SECUNDARIO);
+        lblRecinto.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblPago = new JLabel(String.format(
-                "<html>Pagas: <b>$%.2f</b> · Ahorras: <b>$%.2f</b> · Vence en %d min</html>",
-                p.getCampania().getPrecioConPase(), p.getCampania().getAhorroPorPase(),
-                p.minutosRestantesParaCanje(ahora)));
+        String txtPago = p.getCampania().esGratuito()
+                ? String.format("<html>Acceso gratuito · Cupo #%d · Vence en %d min</html>",
+                        p.getNumeroCupo(), p.minutosRestantesParaCanje(ahora))
+                : String.format("<html>Pagas: <b>$%.2f</b> · Ahorras: <b>$%.2f</b> · Vence en %d min</html>",
+                        p.getCampania().getPrecioConPase(), p.getCampania().getAhorroPorPase(),
+                        p.minutosRestantesParaCanje(ahora));
+        JLabel lblPago = new JLabel(txtPago);
         lblPago.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
         lblPago.setForeground(TemaQuitoDrop.INDIGO_PRIMARIO);
         lblPago.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1013,7 +1027,7 @@ public class QuitoDropFrame extends JFrame {
         info.add(Box.createVerticalStrut(6));
         info.add(lblCamp);
         info.add(Box.createVerticalStrut(2));
-        info.add(lblLocal);
+        info.add(lblRecinto);
         info.add(Box.createVerticalStrut(6));
         info.add(lblPago);
 
@@ -1022,7 +1036,7 @@ public class QuitoDropFrame extends JFrame {
             btns.setOpaque(false);
             btns.setAlignmentX(Component.LEFT_ALIGNMENT);
             JButton btnRuta = TemaQuitoDrop.botonPill("Cómo llegar", new Color(238, 242, 255), TemaQuitoDrop.INDIGO_PRIMARIO);
-            btnRuta.addActionListener(e -> abrirEnMapaYPlanCruzado(p.getCampania()));
+            btnRuta.addActionListener(e -> abrirEnMapaYCircuito(p.getCampania()));
 
             JButton btnCancelar = TemaQuitoDrop.botonPill(
                     "No podré ir · liberar", new Color(254, 226, 226), TemaQuitoDrop.CORAL_URGENCIA);
@@ -1031,7 +1045,7 @@ public class QuitoDropFrame extends JFrame {
                 refrescarTodo();
                 String msg = promovido != null
                         ? "Cupo liberado y reasignado automáticamente a " + promovido.getEstudiante().getNombre()
-                        : "Cupo liberado y devuelto al lote.";
+                        : "Cupo liberado y devuelto al evento.";
                 JOptionPane.showMessageDialog(this, msg, "Cupo Liberado", JOptionPane.INFORMATION_MESSAGE);
             });
             btns.add(btnRuta);
@@ -1080,7 +1094,7 @@ public class QuitoDropFrame extends JFrame {
         panelListaRanking.setLayout(new BoxLayout(panelListaRanking, BoxLayout.Y_AXIS));
 
         JScrollPane scrollRank = new JScrollPane(panelListaRanking);
-        scrollRank.setBorder(BorderFactory.createTitledBorder("Ranking VIP del mes (QuickSort)"));
+        scrollRank.setBorder(BorderFactory.createTitledBorder("Ranking VIP de asistentes (QuickSort)"));
         scrollRank.setOpaque(false);
         scrollRank.getViewport().setOpaque(false);
 
@@ -1099,28 +1113,28 @@ public class QuitoDropFrame extends JFrame {
         return lbl;
     }
 
-    // ==================== VISTAS LOCAL ====================
+    // ==================== VISTAS ORGANIZADOR ====================
 
-    private JPanel construirVistaLocalPanel() {
+    private JPanel construirVistaOrganizadorPanel() {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setOpaque(false);
 
         PanelTarjeta top = new PanelTarjeta();
         top.setLayout(new BorderLayout(12, 8));
-        comboComercioLocal = new JComboBox<>();
+        comboOrganizador = new JComboBox<>();
         for (ComercioOrganizador c : facade.getComercios()) {
-            comboComercioLocal.addItem(c);
+            comboOrganizador.addItem(c);
         }
-        comboComercioLocal.addActionListener(e -> {
-            facade.setComercioActual((ComercioOrganizador) comboComercioLocal.getSelectedItem());
-            refrescarVistaLocal();
+        comboOrganizador.addActionListener(e -> {
+            facade.setComercioActual((ComercioOrganizador) comboOrganizador.getSelectedItem());
+            refrescarVistaOrganizador();
         });
 
-        panelKpisLocal = new JPanel(new GridLayout(1, 4, 10, 0));
-        panelKpisLocal.setOpaque(false);
+        panelKpisOrganizador = new JPanel(new GridLayout(1, 4, 10, 0));
+        panelKpisOrganizador.setOpaque(false);
 
-        top.add(comboComercioLocal, BorderLayout.WEST);
-        top.add(panelKpisLocal, BorderLayout.CENTER);
+        top.add(comboOrganizador, BorderLayout.WEST);
+        top.add(panelKpisOrganizador, BorderLayout.CENTER);
 
         JPanel centro = new JPanel(new GridLayout(1, 2, 14, 0));
         centro.setOpaque(false);
@@ -1129,25 +1143,25 @@ public class QuitoDropFrame extends JFrame {
         simCard.setLayout(new BorderLayout(8, 10));
         JPanel formSim = new JPanel(new GridLayout(6, 2, 8, 6));
         formSim.setOpaque(false);
-        txtSimCosto = new JTextField("1.85");
-        txtSimPrecioNormal = new JTextField("5.50");
-        txtSimDescuento = new JTextField("36");
+        txtSimCosto = new JTextField("2.50");
+        txtSimPrecioNormal = new JTextField("10.00");
+        txtSimDescuento = new JTextField("35");
         txtSimCupos = new JTextField("15");
-        txtSimCostosFijos = new JTextField("12.00");
+        txtSimCostosFijos = new JTextField("18.00");
         JButton btnSim = TemaQuitoDrop.botonGradiente("Simular punto de equilibrio");
         btnSim.addActionListener(e -> ejecutarSimuladorRentabilidad());
 
-        formSim.add(new JLabel("Costo unitario ($):")); formSim.add(txtSimCosto);
-        formSim.add(new JLabel("Precio normal ($):")); formSim.add(txtSimPrecioNormal);
+        formSim.add(new JLabel("Costo operativo/asistente ($):")); formSim.add(txtSimCosto);
+        formSim.add(new JLabel("Entrada normal ($):")); formSim.add(txtSimPrecioNormal);
         formSim.add(new JLabel("Descuento (%):")); formSim.add(txtSimDescuento);
-        formSim.add(new JLabel("Cupos (K):")); formSim.add(txtSimCupos);
-        formSim.add(new JLabel("Costos fijos hora valle ($):")); formSim.add(txtSimCostosFijos);
+        formSim.add(new JLabel("Cupos VIP (K):")); formSim.add(txtSimCupos);
+        formSim.add(new JLabel("Costos fijos evento ($):")); formSim.add(txtSimCostosFijos);
         formSim.add(new JLabel("Comisión: $0.50/canje")); formSim.add(btnSim);
 
         lblResultadoSimulador = new JLabel();
         lblResultadoSimulador.setFont(TemaQuitoDrop.FUENTE_NORMAL);
 
-        simCard.add(new JLabel("Simulador de Rentabilidad (Módulo 5)"), BorderLayout.NORTH);
+        simCard.add(new JLabel("Simulador de Viabilidad para Organizadores (Módulo 5)"), BorderLayout.NORTH);
         simCard.add(formSim, BorderLayout.CENTER);
         simCard.add(lblResultadoSimulador, BorderLayout.SOUTH);
 
@@ -1176,7 +1190,7 @@ public class QuitoDropFrame extends JFrame {
         PanelTarjeta scannerCard = new PanelTarjeta();
         scannerCard.setLayout(new BoxLayout(scannerCard, BoxLayout.Y_AXIS));
 
-        JLabel lblTit = new JLabel("Validar pase en puerta o caja (TablaHash O(1))");
+        JLabel lblTit = new JLabel("Validar entrada QR en puerta del evento (TablaHash O(1))");
         lblTit.setFont(TemaQuitoDrop.FUENTE_SUBTITULO);
         lblTit.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -1186,7 +1200,7 @@ public class QuitoDropFrame extends JFrame {
 
         txtTokenQR = new JTextField(14);
         txtTokenQR.setFont(new Font("Consolas", Font.BOLD, 18));
-        JButton btnValidar = TemaQuitoDrop.botonGradiente("Validar código");
+        JButton btnValidar = TemaQuitoDrop.botonGradiente("Validar entrada");
         btnValidar.addActionListener(e -> {
             ResultadoValidacionQR res = facade.getReservasService().validarYCanjearQR(txtTokenQR.getText(), LocalDateTime.now());
             lblResultadoValidacion.setText(res.getMensaje());
@@ -1219,7 +1233,7 @@ public class QuitoDropFrame extends JFrame {
         panelChipsTokens.setLayout(new BoxLayout(panelChipsTokens, BoxLayout.Y_AXIS));
 
         JScrollPane scroll = new JScrollPane(panelChipsTokens);
-        scroll.setBorder(BorderFactory.createTitledBorder("Pases activos / emitidos en TablaHash"));
+        scroll.setBorder(BorderFactory.createTitledBorder("Pases emitidos en TablaHash"));
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
 
@@ -1228,7 +1242,7 @@ public class QuitoDropFrame extends JFrame {
         return panel;
     }
 
-    private JPanel construirVistaCrearDrop() {
+    private JPanel construirVistaCrearEvento() {
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setOpaque(false);
         wrapper.setBorder(BorderFactory.createEmptyBorder(10, 140, 10, 140));
@@ -1236,27 +1250,27 @@ public class QuitoDropFrame extends JFrame {
         PanelTarjeta form = new PanelTarjeta();
         form.setLayout(new GridLayout(9, 2, 12, 10));
 
-        txtNuevoTitulo = new JTextField("Combo Tarde Universitaria + Bebida");
-        txtNuevaDesc = new JTextField("Promoción relámpago para llenar mesas en hora valle.");
+        txtNuevoTitulo = new JTextField("Noche Acústica & Serenata Quiteña");
+        txtNuevaDesc = new JTextField("Concierto cultural de fin de semana con aforo prioritario por pases QR.");
         comboNuevaCategoria = new JComboBox<>(CategoriaDrop.values());
-        txtNuevoPrecio = new JTextField("6.00");
-        txtNuevoCosto = new JTextField("2.10");
-        txtNuevoDescuento = new JTextField("35");
+        txtNuevoPrecio = new JTextField("10.00");
+        txtNuevoCosto = new JTextField("2.50");
+        txtNuevoDescuento = new JTextField("30");
         spinnerNuevosCupos = new JSpinner(new SpinnerNumberModel(15, 5, 50, 1));
-        spinnerNuevaDuracion = new JSpinner(new SpinnerNumberModel(45, 15, 180, 5));
+        spinnerNuevaDuracion = new JSpinner(new SpinnerNumberModel(60, 15, 240, 5));
 
-        JButton btnPublicar = TemaQuitoDrop.botonGradiente("Publicar drop");
-        btnPublicar.addActionListener(e -> publicarNuevoDropDesdeFormulario());
+        JButton btnPublicar = TemaQuitoDrop.botonGradiente("Publicar evento");
+        btnPublicar.addActionListener(e -> publicarNuevoEventoDesdeFormulario());
 
-        form.add(new JLabel("Oferta:")); form.add(txtNuevoTitulo);
-        form.add(new JLabel("Detalle:")); form.add(txtNuevaDesc);
+        form.add(new JLabel("Nombre del evento:")); form.add(txtNuevoTitulo);
+        form.add(new JLabel("Descripción / Artistas:")); form.add(txtNuevaDesc);
         form.add(new JLabel("Categoría:")); form.add(comboNuevaCategoria);
-        form.add(new JLabel("Precio normal ($):")); form.add(txtNuevoPrecio);
-        form.add(new JLabel("Costo unitario ($):")); form.add(txtNuevoCosto);
-        form.add(new JLabel("Descuento (mín. 15%):")); form.add(txtNuevoDescuento);
-        form.add(new JLabel("Cupos del lote (mín. 5):")); form.add(spinnerNuevosCupos);
-        form.add(new JLabel("Duración (minutos):")); form.add(spinnerNuevaDuracion);
-        form.add(new JLabel("Publicar ahora:")); form.add(btnPublicar);
+        form.add(new JLabel("Precio normal ($0 = gratis):")); form.add(txtNuevoPrecio);
+        form.add(new JLabel("Costo operativo ($):")); form.add(txtNuevoCosto);
+        form.add(new JLabel("Descuento (mín. 15% si es pago):")); form.add(txtNuevoDescuento);
+        form.add(new JLabel("Cupos iniciales (mín. 5):")); form.add(spinnerNuevosCupos);
+        form.add(new JLabel("Duración ventana (min):")); form.add(spinnerNuevaDuracion);
+        form.add(new JLabel("Publicar en agenda:")); form.add(btnPublicar);
 
         wrapper.add(form, BorderLayout.NORTH);
         return wrapper;
@@ -1283,7 +1297,7 @@ public class QuitoDropFrame extends JFrame {
         refrescarCombosMapa();
         refrescarMisPases();
         refrescarPerfil();
-        refrescarVistaLocal();
+        refrescarVistaOrganizador();
     }
 
     private void refrescarCatalogo() {
@@ -1296,22 +1310,22 @@ public class QuitoDropFrame extends JFrame {
                 facade.getEstudianteActual().getNodoSectorId(),
                 facade.getGrafo(), ahora);
 
-        lblSubtituloHero.setText(lista.size() + " drops disponibles cerca de "
+        lblSubtituloHero.setText(lista.size() + " eventos disponibles en Quito (4–6 dic) desde "
                 + facade.getGrafo().obtenerNodo(facade.getEstudianteActual().getNodoSectorId()).getNombre());
-        lblTituloFeed.setText("Activos (" + lista.size() + ")");
+        lblTituloFeed.setText("Eventos (" + lista.size() + ")");
 
-        gridCampanias.removeAll();
+        gridEventos.removeAll();
         for (CampaniaDrop c : lista) {
-            gridCampanias.add(crearTarjetaDropApp(c, ahora));
+            gridEventos.add(crearTarjetaEventoApp(c, ahora));
         }
-        gridCampanias.revalidate();
-        gridCampanias.repaint();
+        gridEventos.revalidate();
+        gridEventos.repaint();
     }
 
     private void refrescarCombosMapa() {
         NodoUbicacion selOrigen = (NodoUbicacion) comboOrigenMapa.getSelectedItem();
         NodoUbicacion selDestino = (NodoUbicacion) comboDestinoMapa.getSelectedItem();
-        CampaniaDrop selCruzado = (CampaniaDrop) comboCampaniaCruzada.getSelectedItem();
+        CampaniaDrop selCircuito = (CampaniaDrop) comboEventoCircuito.getSelectedItem();
 
         comboOrigenMapa.removeAllItems();
         comboDestinoMapa.removeAllItems();
@@ -1320,17 +1334,17 @@ public class QuitoDropFrame extends JFrame {
             comboDestinoMapa.addItem(n);
         }
         seleccionarNodoEnCombo(comboOrigenMapa, selOrigen != null ? selOrigen.getId() : facade.getEstudianteActual().getNodoSectorId());
-        seleccionarNodoEnCombo(comboDestinoMapa, selDestino != null ? selDestino.getId() : "N_KOBE");
+        seleccionarNodoEnCombo(comboDestinoMapa, selDestino != null ? selDestino.getId() : "N_CCE");
 
-        comboCampaniaCruzada.removeAllItems();
+        comboEventoCircuito.removeAllItems();
         for (CampaniaDrop c : facade.getCatalogoService().obtenerTodas()) {
-            comboCampaniaCruzada.addItem(c);
+            comboEventoCircuito.addItem(c);
         }
-        if (selCruzado != null) {
-            comboCampaniaCruzada.setSelectedItem(selCruzado);
+        if (selCircuito != null) {
+            comboEventoCircuito.setSelectedItem(selCircuito);
         }
         recalcularRutaMapa();
-        actualizarPlanCruzado();
+        actualizarCircuitoEventos();
     }
 
     private void recalcularRutaMapa() {
@@ -1344,12 +1358,12 @@ public class QuitoDropFrame extends JFrame {
         List<NodoUbicacion> vecinosBFS = facade.getRutasService().buscarNodosCercanosBFS(origen.getId(), saltos);
 
         mapaGrafoPanel.actualizarVista(facade.getGrafo(), ruta, vecinosBFS, origen.getId(), destino.getId());
-        lblResumenRuta.setText(String.format("<html><b>%d min</b> (%dm) · %d cerca (BFS)</html>",
-                ruta.getTiempoTotalMinutos(), ruta.getDistanciaTotalMetros(), vecinosBFS.size()));
+        lblResumenRuta.setText(String.format("<html><b>%d min</b> (%.1f km) · %d cerca (BFS)</html>",
+                ruta.getTiempoTotalMinutos(), ruta.getDistanciaTotalMetros() / 1000.0, vecinosBFS.size()));
     }
 
-    private void actualizarPlanCruzado() {
-        CampaniaDrop base = (CampaniaDrop) comboCampaniaCruzada.getSelectedItem();
+    private void actualizarCircuitoEventos() {
+        CampaniaDrop base = (CampaniaDrop) comboEventoCircuito.getSelectedItem();
         if (base == null) {
             return;
         }
@@ -1357,9 +1371,9 @@ public class QuitoDropFrame extends JFrame {
         List<SugerenciaPlanCruzado> sugerencias = facade.getRutasService()
                 .recomendarPlanCruzado(base, facade.getCatalogoService().obtenerTodas(), 3, ahora);
 
-        panelTarjetasCruzadas.removeAll();
+        panelTarjetasCircuito.removeAll();
         if (sugerencias.isEmpty()) {
-            panelTarjetasCruzadas.add(new JLabel("Sin locales alcanzables a tiempo desde aquí."));
+            panelTarjetasCircuito.add(new JLabel("Sin otros eventos alcanzables a tiempo desde aquí."));
         } else {
             for (SugerenciaPlanCruzado s : sugerencias) {
                 CampaniaDrop c = s.getCampaniaSugerida();
@@ -1370,11 +1384,11 @@ public class QuitoDropFrame extends JFrame {
                         BorderFactory.createEmptyBorder(8, 10, 8, 10)));
                 item.setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
 
+                String precioTxt = c.esGratuito() ? "Gratis" : String.format("$%.2f (-%d%%)", c.getPrecioConPase(), (int) c.getPorcentajeDescuento());
                 JLabel lbl = new JLabel(String.format(
-                        "<html><body style='width:205px'><b>%s</b> (%s)<br><span style='color:#4F46E5'>$%.2f (-%d%%)</span> · %d min · Margen %d min</body></html>",
+                        "<html><body style='width:175px'><b>%s</b> (%s)<br><span style='color:#4F46E5'>%s</span> · %d min · Margen %d min</body></html>",
                         c.getTitulo(), c.getComercio().getNombre(),
-                        c.getPrecioConPase(), (int) c.getPorcentajeDescuento(),
-                        s.getRuta().getTiempoTotalMinutos(), s.getMinutosMargenLlegada()));
+                        precioTxt, s.getRuta().getTiempoTotalMinutos(), s.getMinutosMargenLlegada()));
                 lbl.setFont(TemaQuitoDrop.FUENTE_PEQUENA);
 
                 JButton btnVer = TemaQuitoDrop.botonPill("Ir", TemaQuitoDrop.INDIGO_PRIMARIO, Color.WHITE);
@@ -1386,12 +1400,12 @@ public class QuitoDropFrame extends JFrame {
 
                 item.add(lbl, BorderLayout.CENTER);
                 item.add(btnVer, BorderLayout.EAST);
-                panelTarjetasCruzadas.add(item);
-                panelTarjetasCruzadas.add(Box.createVerticalStrut(6));
+                panelTarjetasCircuito.add(item);
+                panelTarjetasCircuito.add(Box.createVerticalStrut(6));
             }
         }
-        panelTarjetasCruzadas.revalidate();
-        panelTarjetasCruzadas.repaint();
+        panelTarjetasCircuito.revalidate();
+        panelTarjetasCircuito.repaint();
     }
 
     private void refrescarMisPases() {
@@ -1401,7 +1415,7 @@ public class QuitoDropFrame extends JFrame {
         panelListaPases.removeAll();
         List<PaseQR> pases = facade.getReservasService().obtenerPasesDeEstudiante(est.getId());
         if (pases.isEmpty()) {
-            JLabel vacio = new JLabel("Aún no tienes pases activos. Reserva uno en Inicio.");
+            JLabel vacio = new JLabel("Aún no tienes pases activos. Reserva una entrada en Eventos.");
             vacio.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
             panelListaPases.add(vacio);
         } else {
@@ -1460,7 +1474,7 @@ public class QuitoDropFrame extends JFrame {
         lblNombrePerfil.setText(String.format("<html><b>%s</b><br><span style='color:#64748B;font-size:11px'>%s · %s</span></html>",
                 est.getNombre(), est.getSemestre(), estadoTxt));
 
-        lblKpiAhorro.setText(String.format("<html><center><b style='font-size:16px;color:#059669'>$%.2f</b><br>Ahorro total</center></html>", est.getAhorroAcumulado()));
+        lblKpiAhorro.setText(String.format("<html><center><b style='font-size:16px;color:#059669'>$%.2f</b><br>Ahorro en entradas</center></html>", est.getAhorroAcumulado()));
         lblKpiReputacion.setText(String.format("<html><center><b style='font-size:16px;color:#4F46E5'>%d pts</b><br>Reputación</center></html>", est.getPuntajeReputacion()));
         lblKpiFaltas.setText(String.format("<html><center><b style='font-size:16px;color:#D97706'>%d / 3</b><br>Inasistencias</center></html>", est.getInasistenciasConsecutivas()));
 
@@ -1478,7 +1492,7 @@ public class QuitoDropFrame extends JFrame {
             JLabel lblIzq = new JLabel(String.format("#%d  %s (%s)", pos++, u.getNombre(), u.getSemestre()));
             lblIzq.setFont(TemaQuitoDrop.FUENTE_NEGRITA);
             JLabel lblDer = TemaQuitoDrop.crearPill(
-                    u.getPuntajeReputacion() + " pts · " + u.getAsistenciasTotales() + " canjes",
+                    u.getPuntajeReputacion() + " pts · " + u.getAsistenciasTotales() + " eventos",
                     new Color(238, 242, 255), TemaQuitoDrop.INDIGO_PRIMARIO);
 
             fila.add(lblIzq, BorderLayout.CENTER);
@@ -1490,13 +1504,13 @@ public class QuitoDropFrame extends JFrame {
         panelListaRanking.repaint();
     }
 
-    private void refrescarVistaLocal() {
-        ComercioOrganizador com = facade.getComercioActual();
+    private void refrescarVistaOrganizador() {
+        ComercioOrganizador org = facade.getComercioActual();
         int res = 0;
         int can = 0;
         int wait = 0;
         for (CampaniaDrop c : facade.getCatalogoService().obtenerTodas()) {
-            if (c.getComercio().getId().equals(com.getId())) {
+            if (c.getComercio().getId().equals(org.getId())) {
                 res += c.getLote().getCuposOcupados();
                 wait += c.getLote().tamanioWaitlist();
                 for (PaseQR p : c.getLote().getGanadores()) {
@@ -1508,20 +1522,20 @@ public class QuitoDropFrame extends JFrame {
         }
         double pct = res > 0 ? (can * 100.0 / res) : 0.0;
 
-        panelKpisLocal.removeAll();
-        panelKpisLocal.add(crearTileTexto("Reservados", String.valueOf(res), TemaQuitoDrop.INDIGO_PRIMARIO));
-        panelKpisLocal.add(crearTileTexto("Canjeados", String.valueOf(can), TemaQuitoDrop.ESMERALDA_EXITO));
-        panelKpisLocal.add(crearTileTexto("Waitlist", String.valueOf(wait), TemaQuitoDrop.AMBAR_ALERTA));
-        panelKpisLocal.add(crearTileTexto("Comisión", String.format("$%.2f (%.0f%%)", can * 0.50, pct), TemaQuitoDrop.VIOLETA_ACENTO));
-        panelKpisLocal.revalidate();
-        panelKpisLocal.repaint();
+        panelKpisOrganizador.removeAll();
+        panelKpisOrganizador.add(crearTileTexto("Pases emitidos", String.valueOf(res), TemaQuitoDrop.INDIGO_PRIMARIO));
+        panelKpisOrganizador.add(crearTileTexto("Asistieron", String.valueOf(can), TemaQuitoDrop.ESMERALDA_EXITO));
+        panelKpisOrganizador.add(crearTileTexto("Waitlist", String.valueOf(wait), TemaQuitoDrop.AMBAR_ALERTA));
+        panelKpisOrganizador.add(crearTileTexto("Asistencia", String.format("%.0f%%", pct), TemaQuitoDrop.VIOLETA_ACENTO));
+        panelKpisOrganizador.revalidate();
+        panelKpisOrganizador.repaint();
 
         lblAuditoriaResumen.setText(String.format(
-                "<html>• <b>ArbolBST</b>: %d campañas indexadas (rango O(log n))<br><br>"
+                "<html>• <b>ArbolBST</b>: %d eventos indexados (rango O(log n))<br><br>"
                         + "• <b>TablaHash</b>: %d tokens QR (validación O(1))<br><br>"
                         + "• <b>Max-Heap</b>: promoción automática por reputación (O(log n))<br><br>"
-                        + "• <b>GrafoSectorQuito</b>: %d nodos en Quito (Dijkstra + BFS)<br><br>"
-                        + "• <b>MergeSort / QuickSort</b>: catálogo y ranking VIP (O(n log n))</html>",
+                        + "• <b>GrafoSectorQuito</b>: %d recintos en Quito (Dijkstra + BFS)<br><br>"
+                        + "• <b>MergeSort / QuickSort</b>: agenda y ranking VIP (O(n log n))</html>",
                 facade.getCatalogoService().cantidadEnBST(),
                 facade.getReservasService().cantidadTokensEnHash(),
                 facade.getGrafo().cantidadNodos()));
@@ -1569,7 +1583,7 @@ public class QuitoDropFrame extends JFrame {
                     costo, precioNormal, desc, cupos, 20, costosFijos, 0.50);
 
             String eqTexto = sim.getPuntoEquilibrioCanjes() == Integer.MAX_VALUE
-                    ? "Inalcanzable" : sim.getPuntoEquilibrioCanjes() + " canjes";
+                    ? "Inalcanzable" : sim.getPuntoEquilibrioCanjes() + " entradas";
             lblResultadoSimulador.setText(String.format(
                     "<html><b>Precio pase:</b> $%.2f · <b>Equilibrio:</b> %s · <b>Utilidad 80%%:</b> $%.2f<br><span style='color:#4F46E5'>%s</span></html>",
                     sim.getPrecioConPase(), eqTexto, sim.getUtilidadProyectada80(), sim.getVeredicto()));
@@ -1578,7 +1592,7 @@ public class QuitoDropFrame extends JFrame {
         }
     }
 
-    private void publicarNuevoDropDesdeFormulario() {
+    private void publicarNuevoEventoDesdeFormulario() {
         try {
             String titulo = txtNuevoTitulo.getText().trim();
             String desc = txtNuevaDesc.getText().trim();
@@ -1594,9 +1608,10 @@ public class QuitoDropFrame extends JFrame {
                     precio, costo, descuento, cupos, duracion, 0);
 
             refrescarTodo();
+            String txtPrecio = creado.esGratuito() ? "Gratuito" : "$" + creado.getPrecioConPase();
             JOptionPane.showMessageDialog(this,
-                    "Drop publicado en ArbolBST: " + creado.getTitulo() + " ($" + creado.getPrecioConPase() + ")",
-                    "Drop Publicado", JOptionPane.INFORMATION_MESSAGE);
+                    "Evento publicado en ArbolBST: " + creado.getTitulo() + " (" + txtPrecio + ")",
+                    "Evento Publicado", JOptionPane.INFORMATION_MESSAGE);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Error al publicar: " + ex.getMessage(),
                     "Reglas de Negocio", JOptionPane.ERROR_MESSAGE);

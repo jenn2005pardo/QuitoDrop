@@ -1,6 +1,4 @@
-# Diagrama de Clases UML — QuitoDrop
-
-Puedes copiar este bloque Mermaid directamente en Notion, GitHub o Mermaid Live Editor para insertarlo en la **Sección 3** de tu informe de Programación III.
+# Diagrama de Clases UML — QuitoDrop Eventos
 
 ```mermaid
 classDiagram
@@ -38,6 +36,7 @@ classDiagram
     class CampaniaDrop {
         -String id
         -String titulo
+        -String horarioEvento
         -double precioNormal
         -double costoUnitario
         -double porcentajeDescuento
@@ -47,6 +46,7 @@ classDiagram
         -EstadoCampania estado
         +actualizarEstado(ahora) EstadoCampania
         +seTraslapaCon(otra) boolean
+        +esGratuito() boolean
     }
 
     class LoteBeneficio {
@@ -87,7 +87,7 @@ classDiagram
 
     Participante <|-- EstudianteUsuario
     Participante <|-- ComercioOrganizador
-    ComercioOrganizador "1" --> "0..*" CampaniaDrop : publica
+    ComercioOrganizador "1" --> "0..*" CampaniaDrop : organiza
     CampaniaDrop "1" *-- "1" LoteBeneficio : gestiona
     LoteBeneficio "1" o-- "0..*" PaseQR : adjudica
     EstudianteUsuario "1" --> "0..*" PaseQR : posee

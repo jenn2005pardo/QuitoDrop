@@ -214,9 +214,9 @@ public class MapaGrafoPanel extends JPanel {
 
             Color colorNodo = switch (nodo.getTipo()) {
                 case CAMPUS -> TemaQuitoDrop.INDIGO_PRIMARIO;
-                case EVENTO -> TemaQuitoDrop.VIOLETA_ACENTO;
-                case GASTRONOMIA -> TemaQuitoDrop.ESMERALDA_EXITO;
-                case REFERENCIA -> TemaQuitoDrop.AMBAR_ALERTA;
+                case ESCENARIO -> TemaQuitoDrop.VIOLETA_ACENTO;
+                case TEATRO -> TemaQuitoDrop.AMBAR_ALERTA;
+                case FERIA_MUSEO -> TemaQuitoDrop.ESMERALDA_EXITO;
             };
             if (esDestino) {
                 colorNodo = TemaQuitoDrop.CORAL_URGENCIA;
@@ -268,10 +268,11 @@ public class MapaGrafoPanel extends JPanel {
         int y = h - 18;
         g2.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         dibujarItemLeyenda(g2, x, y, TemaQuitoDrop.INDIGO_PRIMARIO, "Campus");
-        dibujarItemLeyenda(g2, x + 76, y, TemaQuitoDrop.ESMERALDA_EXITO, "Comida");
-        dibujarItemLeyenda(g2, x + 150, y, TemaQuitoDrop.VIOLETA_ACENTO, "Evento");
-        dibujarItemLeyenda(g2, x + 220, y, TemaQuitoDrop.CORAL_URGENCIA, "Destino");
-        dibujarItemLeyenda(g2, x + 292, y, TemaQuitoDrop.CIAN_RUTA, "Radio BFS");
+        dibujarItemLeyenda(g2, x + 76, y, TemaQuitoDrop.VIOLETA_ACENTO, "Escenario");
+        dibujarItemLeyenda(g2, x + 158, y, TemaQuitoDrop.AMBAR_ALERTA, "Teatro");
+        dibujarItemLeyenda(g2, x + 220, y, TemaQuitoDrop.ESMERALDA_EXITO, "Feria");
+        dibujarItemLeyenda(g2, x + 276, y, TemaQuitoDrop.CORAL_URGENCIA, "Destino");
+        dibujarItemLeyenda(g2, x + 345, y, TemaQuitoDrop.CIAN_RUTA, "BFS");
     }
 
     private void dibujarItemLeyenda(Graphics2D g2, int x, int y, Color color, String texto) {

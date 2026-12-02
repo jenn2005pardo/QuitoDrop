@@ -10,13 +10,11 @@ import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.GeneralPath;
 import java.awt.geom.RoundRectangle2D;
 
 /**
- * Iconos vectoriales nítidos dibujados con Graphics2D para evitar fallos de fuentes emoji en Swing.
+ * Iconos vectoriales nítidos para categorías de eventos culturales, música, teatro, desfiles y ferias.
  */
 public final class IconosVectoriales {
 
@@ -34,43 +32,41 @@ public final class IconosVectoriales {
                 g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 
                 switch (cat) {
-                    case COMIDA_RAPIDA -> {
-                        // Hamburguesa estilizada
-                        g2.fill(new Arc2D.Double(2, 2, size - 4, size * 0.55, 0, 180, Arc2D.CHORD));
-                        g2.fillRoundRect(2, (int) (size * 0.52), size - 4, 3, 2, 2);
-                        g2.drawLine(2, (int) (size * 0.72), size - 2, (int) (size * 0.72));
-                        g2.fillRoundRect(3, (int) (size * 0.76), size - 6, 3, 2, 2);
+                    case MUSICA -> {
+                        // Nota musical doble
+                        g2.fillOval(2, size - 7, 5, 4);
+                        g2.fillOval(size - 8, size - 8, 5, 4);
+                        g2.drawLine(6, size - 5, 6, 3);
+                        g2.drawLine(size - 4, size - 6, size - 4, 2);
+                        g2.drawLine(6, 3, size - 4, 2);
                     }
-                    case COMIDA_SALUDABLE -> {
-                        // Bowl saludable
-                        g2.fill(new Arc2D.Double(2, size * 0.25, size - 4, size * 0.75, 180, 180, Arc2D.CHORD));
-                        g2.drawOval((int) (size * 0.28), 3, 5, 5);
-                        g2.drawOval((int) (size * 0.52), 2, 5, 5);
+                    case TEATRO -> {
+                        // Máscara / escenario teatral
+                        g2.drawRoundRect(2, 3, size - 4, size - 6, 6, 6);
+                        g2.fillOval(5, 6, 2, 2);
+                        g2.fillOval(size - 7, 6, 2, 2);
+                        g2.drawArc(5, size / 2, size - 10, 4, 180, 180);
                     }
-                    case VEGETARIANA -> {
-                        // Hoja ecológica
-                        GeneralPath hoja = new GeneralPath();
-                        hoja.moveTo(size * 0.25, size * 0.8);
-                        hoja.quadTo(size * 0.2, size * 0.2, size * 0.85, size * 0.15);
-                        hoja.quadTo(size * 0.8, size * 0.75, size * 0.25, size * 0.8);
-                        g2.fill(hoja);
-                        g2.setColor(Color.WHITE);
-                        g2.drawLine((int) (size * 0.32), (int) (size * 0.74), (int) (size * 0.72), (int) (size * 0.28));
-                    }
-                    case CAFE -> {
-                        // Taza de café
-                        g2.fillRoundRect(3, (int) (size * 0.35), size - 8, (int) (size * 0.52), 4, 4);
-                        g2.drawArc(size - 7, (int) (size * 0.4), 5, 6, -90, 180);
-                        g2.drawLine((int) (size * 0.35), 2, (int) (size * 0.35), (int) (size * 0.25));
-                        g2.drawLine((int) (size * 0.58), 2, (int) (size * 0.58), (int) (size * 0.25));
-                    }
-                    case EVENTO_CULTURAL -> {
-                        // Estrella / evento
+                    case CULTURA -> {
+                        // Estrella cultural / festival
                         int[] xs = {size / 2, (int) (size * 0.62), size - 2, (int) (size * 0.7), (int) (size * 0.8),
                                 size / 2, (int) (size * 0.2), (int) (size * 0.3), 2, (int) (size * 0.38)};
                         int[] ys = {2, (int) (size * 0.36), (int) (size * 0.38), (int) (size * 0.62), size - 2,
                                 (int) (size * 0.78), size - 2, (int) (size * 0.62), (int) (size * 0.38), (int) (size * 0.36)};
                         g2.fillPolygon(xs, ys, 10);
+                    }
+                    case DESFILES -> {
+                        // Bandera / recorrido festivo
+                        g2.drawLine(4, 2, 4, size - 2);
+                        g2.fillPolygon(new int[]{4, size - 2, 4}, new int[]{2, 6, 10}, 3);
+                    }
+                    case FERIAS -> {
+                        // Columnas de museo / feria cultural
+                        g2.drawPolygon(new int[]{2, size / 2, size - 2}, new int[]{6, 2, 6}, 3);
+                        g2.drawLine(4, 6, 4, size - 3);
+                        g2.drawLine(size / 2, 6, size / 2, size - 3);
+                        g2.drawLine(size - 4, 6, size - 4, size - 3);
+                        g2.drawLine(2, size - 3, size - 2, size - 3);
                     }
                 }
                 g2.dispose();
@@ -155,34 +151,31 @@ public final class IconosVectoriales {
         };
     }
 
-    /**
-     * Dibuja un banner ilustrado atractivo para la cabecera de cada tarjeta de Flash Drop.
-     */
     public static void pintarBannerDrop(Graphics2D g2, int w, int h, CategoriaDrop cat, String titulo, String descuentoText, String urgenciaText, Color colorUrgencia) {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
         Color c1;
         Color c2;
         switch (cat) {
-            case COMIDA_RAPIDA -> {
-                c1 = new Color(251, 146, 60);
-                c2 = new Color(239, 68, 68);
-            }
-            case COMIDA_SALUDABLE -> {
-                c1 = new Color(16, 185, 129);
-                c2 = new Color(6, 182, 212);
-            }
-            case VEGETARIANA -> {
-                c1 = new Color(34, 197, 94);
-                c2 = new Color(21, 128, 61);
-            }
-            case CAFE -> {
-                c1 = new Color(120, 53, 15);
-                c2 = new Color(217, 119, 6);
-            }
-            default -> {
+            case MUSICA -> {
                 c1 = new Color(99, 102, 241);
                 c2 = new Color(168, 85, 247);
+            }
+            case TEATRO -> {
+                c1 = new Color(190, 24, 93);
+                c2 = new Color(124, 58, 237);
+            }
+            case CULTURA -> {
+                c1 = new Color(217, 119, 6);
+                c2 = new Color(239, 68, 68);
+            }
+            case DESFILES -> {
+                c1 = new Color(14, 165, 233);
+                c2 = new Color(79, 70, 229);
+            }
+            default -> {
+                c1 = new Color(16, 185, 129);
+                c2 = new Color(6, 182, 212);
             }
         }
 
@@ -191,14 +184,10 @@ public final class IconosVectoriales {
         g2.setPaint(new GradientPaint(0, 0, c1, w, h, c2));
         g2.fillRect(0, 0, w, h);
 
-        // Círculos decorativos suaves estilo app moderna
         g2.setColor(new Color(255, 255, 255, 32));
         g2.fill(new Ellipse2D.Double(w - 95, -25, 120, 120));
         g2.fill(new Ellipse2D.Double(-25, h - 45, 90, 90));
-        g2.setColor(new Color(255, 255, 255, 20));
-        g2.fill(new Ellipse2D.Double(w * 0.38, 10, 65, 65));
 
-        // Icono grande centrado a la derecha como ilustración
         Icon bigIcon = paraCategoria(cat, 44, new Color(255, 255, 255, 210));
         bigIcon.paintIcon(null, g2, w - 66, (h - 44) / 2);
 
