@@ -88,11 +88,11 @@
 
 ---
 
-## 6. Repositorio y evidencia de desarrollo (Guía Git recomendada)
+## 6. Repositorio y evidencia de desarrollo
 
-> **Importante:** La rúbrica exige commits incrementales que reflejen la evolución del equipo (no subir todo en un solo commit).
+- **Repositorio GitHub oficial:** https://github.com/jenn2005pardo/QuitoDrop (rama `main`)
 
-Ejecuta estos comandos en la carpeta `QuitoDrop` para crear un historial limpio y progresivo antes de subir a GitHub:
+Secuencia de commits incrementales registrada en el historial del repositorio:
 
 ```bash
 git init

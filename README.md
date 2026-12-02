@@ -2,6 +2,8 @@
 
 Proyecto de **ISWZ2102 – Programación III (UDLA · 4.º Semestre Ingeniería de Software)** desarrollado en **Java puro (sin dependencias externas)** que integra el enfoque de producto de Emprendimiento con implementaciones propias de estructuras de datos dinámicas y algoritmos en memoria.
 
+- **Repositorio:** https://github.com/jenn2005pardo/QuitoDrop
+
 ## Integrantes
 
 - **Aspiazu Jennifer**
