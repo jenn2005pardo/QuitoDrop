@@ -65,7 +65,10 @@
 
 ## 4. UML y correspondencia con el código
 
-*(Incluir aquí la imagen exportada de `docs/diagrama_uml.md`)*
+![Diagrama de Clases UML QuitoDrop](diagramas/diagrama_uml_clases.png)
+![Arquitectura por Capas y Módulos QuitoDrop](diagramas/diagrama_arquitectura_modulos.png)
+
+*(El código fuente Mermaid editable también está disponible en [diagrama_uml.md](diagrama_uml.md)).*
 
 ### Estado de correspondencia entre el UML y el código fuente:
 - **Implementado al 100% en Progreso 2:** `Participante`, `EstudianteUsuario`, `ComercioOrganizador`, `CampaniaDrop`, `LoteBeneficio`, `PaseQR`, `SolicitudWaitlist`, `NodoUbicacion`, `GrafoSectorQuito`, `TablaHash`, `ColaPrioridadMaxHeap`, `ArbolBST`, `OrdenamientoUtil`, `ListaEnlazada` y la interfaz Swing (`QuitoDropFrame`, `MapaGrafoPanel`, `QrVisualPanel`, `VerificacionPanel`).

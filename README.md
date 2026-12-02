@@ -17,7 +17,11 @@ QuitoDrop/
 │   ├── launch.json               # Configuraciones Run/Debug en VS Code
 │   └── settings.json             # Rutas fuente (src) y salida (bin)
 ├── docs/
-│   └── diagrama_uml.md           # Diagrama de clases UML (Mermaid) para tu informe
+│   ├── diagramas/                # Diagramas PNG de alta resolución para exposición
+│   ├── capturas/                 # Capturas reales de la app ejecutándose
+│   ├── diagrama_uml.md           # Diagrama de clases UML (Mermaid)
+│   ├── INFORME_PROGRESO_2.html   # Informe completo listo para imprimir a PDF
+│   └── INFORME_PROGRESO_2.md     # Versión Markdown del informe Progreso 2
 ├── src/com/quitodrop/
 │   ├── Main.java                 # Arranque de la app gráfica Swing
 │   ├── structures/               # Estructuras implementadas desde cero

@@ -222,6 +222,9 @@
   <li><strong>Módulo 4 – Rutas Óptimas y Plan Cruzado (<code>RecomendadorRutasService</code> + <code>MapaGrafoPanel</code>):</strong> Grafo ponderado de 13 nodos reales de Quito con <strong>Dijkstra</strong> (camino mínimo y ETA a pie), <strong>BFS</strong> (vecindario por saltos) y emparejamiento <em>Evento &harr; Comida</em> alcanzable antes del cierre del cupón.</li>
   <li><strong>Módulo 5 – Reputación y Simulador de Rentabilidad (<code>ReputacionRentabilidadService</code>):</strong> Penalización automática de infractores, Ranking VIP mensual con <code>QuickSort</code> y simulador financiero de punto de equilibrio para microempresas.</li>
 </ol>
+<div class="uml-box" style="margin-top:8px;">
+  <img src="diagramas/diagrama_arquitectura_modulos.png" alt="Arquitectura por Capas y Módulos QuitoDrop" style="width:100%; border-radius:6px;">
+</div>
 
 <h2>3. Estructuras de Datos y Algoritmos Implementados</h2>
 <table>
@@ -283,87 +286,7 @@
 
 <h2>4. Diagrama de Clases UML Actualizado y Correspondencia con el Código</h2>
 <div class="uml-box">
-  <svg width="690" height="360" viewBox="0 0 690 360" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
-    <defs>
-      <marker id="arrowInherit" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-        <polygon points="0,0 10,5 0,10" fill="#ffffff" stroke="#1e1b4b" stroke-width="1.5"/>
-      </marker>
-      <marker id="arrowAssoc" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-        <path d="M0,0 L8,4 L0,8" fill="none" stroke="#4f46e5" stroke-width="1.5"/>
-      </marker>
-    </defs>
-
-    <!-- Participante -->
-    <rect x="255" y="10" width="180" height="72" rx="6" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
-    <text x="345" y="27" text-anchor="middle" font-size="10" font-style="italic" fill="#4f46e5">&laquo;abstract&raquo;</text>
-    <text x="345" y="41" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e1b4b">Participante</text>
-    <line x1="255" y1="47" x2="435" y2="47" stroke="#c7d2fe"/>
-    <text x="263" y="61" font-size="9.5" fill="#334155">- id, nombre, correo, nodoSectorId</text>
-    <text x="263" y="74" font-size="9.5" fill="#334155">+ getTipoRol() : String</text>
-
-    <!-- EstudianteUsuario -->
-    <rect x="30" y="120" width="210" height="84" rx="6" fill="#ffffff" stroke="#1e1b4b" stroke-width="1.5"/>
-    <text x="135" y="137" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">EstudianteUsuario</text>
-    <line x1="30" y1="143" x2="240" y2="143" stroke="#cbd5e1"/>
-    <text x="38" y="157" font-size="9.2" fill="#334155">- puntajeReputacion, asistencias, ahorro</text>
-    <text x="38" y="170" font-size="9.2" fill="#334155">- inasistenciasConsecutivas, degradadoHasta</text>
-    <text x="38" y="184" font-size="9.2" fill="#334155">+ registrarAsistencia(), registrarInasistencia()</text>
-    <text x="38" y="197" font-size="9.2" fill="#334155">+ getPrioridadEfectiva() : int</text>
-
-    <!-- ComercioOrganizador -->
-    <rect x="450" y="120" width="210" height="74" rx="6" fill="#ffffff" stroke="#1e1b4b" stroke-width="1.5"/>
-    <text x="555" y="137" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">ComercioOrganizador</text>
-    <line x1="450" y1="143" x2="660" y2="143" stroke="#cbd5e1"/>
-    <text x="458" y="157" font-size="9.2" fill="#334155">- categoriaPrincipal, sector, aforoTotal</text>
-    <text x="458" y="170" font-size="9.2" fill="#334155">- esOrganizadorEventos, canjesAcumulados</text>
-    <text x="458" y="184" font-size="9.2" fill="#334155">+ incrementarCanjes() : void</text>
-
-    <!-- Herencia -->
-    <polyline points="135,120 135,100 345,100 345,82" fill="none" stroke="#1e1b4b" stroke-width="1.5" marker-end="url(#arrowInherit)"/>
-    <polyline points="555,120 555,100 345,100 345,82" fill="none" stroke="#1e1b4b" stroke-width="1.5" marker-end="url(#arrowInherit)"/>
-
-    <!-- CampaniaDrop -->
-    <rect x="450" y="242" width="210" height="96" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
-    <text x="555" y="259" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">CampaniaDrop</text>
-    <line x1="450" y1="265" x2="660" y2="265" stroke="#cbd5e1"/>
-    <text x="458" y="279" font-size="9.2" fill="#334155">- id, titulo, precioNormal, costoUnitario</text>
-    <text x="458" y="292" font-size="9.2" fill="#334155">- porcentajeDescuento, precioConPase</text>
-    <text x="458" y="305" font-size="9.2" fill="#334155">- fechaInicio, fechaFin, estado</text>
-    <text x="458" y="319" font-size="9.2" fill="#334155">+ actualizarEstado(), seTraslapaCon()</text>
-    <text x="458" y="331" font-size="9.2" fill="#334155">+ getClasificacionUrgencia()</text>
-
-    <!-- LoteBeneficio -->
-    <rect x="235" y="246" width="185" height="88" rx="6" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5"/>
-    <text x="327" y="263" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">LoteBeneficio</text>
-    <line x1="235" y1="269" x2="420" y2="269" stroke="#cbd5e1"/>
-    <text x="242" y="283" font-size="9.2" fill="#334155">- capacidadMaxima (K=15)</text>
-    <text x="242" y="296" font-size="9.2" fill="#334155">- listaEspera : ColaPrioridadMaxHeap</text>
-    <text x="242" y="310" font-size="9.2" fill="#334155">+ agregarGanador(), encolarWaitlist()</text>
-    <text x="242" y="323" font-size="9.2" fill="#334155">+ promoverSiguienteDeWaitlist()</text>
-
-    <!-- PaseQR -->
-    <rect x="20" y="248" width="185" height="84" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
-    <text x="112" y="265" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">PaseQR</text>
-    <line x1="20" y1="271" x2="205" y2="271" stroke="#cbd5e1"/>
-    <text x="28" y="285" font-size="9.2" fill="#334155">- token (QD-XXXX), numeroCupo</text>
-    <text x="28" y="298" font-size="9.2" fill="#334155">- emitidoEn, expiraEn, estado</text>
-    <text x="28" y="312" font-size="9.2" fill="#334155">+ marcarCanjeado(), estaExpirado()</text>
-
-    <!-- GrafoSectorQuito -->
-    <rect x="255" y="128" width="180" height="72" rx="6" fill="#f0fdf4" stroke="#059669" stroke-width="1.5"/>
-    <text x="345" y="145" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e1b4b">GrafoSectorQuito</text>
-    <line x1="255" y1="151" x2="435" y2="151" stroke="#bbf7d0"/>
-    <text x="262" y="165" font-size="9.2" fill="#334155">- nodos, adyacencia (TablaHash)</text>
-    <text x="262" y="179" font-size="9.2" fill="#334155">+ calcularCaminoMinimo() [Dijkstra]</text>
-    <text x="262" y="192" font-size="9.2" fill="#334155">+ buscarPorRadioBFS() [BFS]</text>
-
-    <!-- Relaciones -->
-    <line x1="555" y1="194" x2="555" y2="242" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#arrowAssoc)"/>
-    <text x="562" y="222" font-size="8.5" fill="#4f46e5">publica 1..*</text>
-    <line x1="450" y1="290" x2="420" y2="290" stroke="#4f46e5" stroke-width="1.4" marker-end="url(#arrowAssoc)"/>
-    <line x1="235" y1="290" x2="205" y2="290" stroke="#059669" stroke-width="1.4" marker-end="url(#arrowAssoc)"/>
-    <line x1="112" y1="204" x2="112" y2="248" stroke="#059669" stroke-width="1.4" marker-end="url(#arrowAssoc)"/>
-  </svg>
+  <img src="diagramas/diagrama_uml_clases.png" alt="Diagrama de Clases UML QuitoDrop" style="width:100%; border-radius:6px;">
 </div>
 <p><strong>Implementado en Progreso 2:</strong> 100% de las clases del diagrama (<code>Participante</code>, <code>EstudianteUsuario</code>, <code>ComercioOrganizador</code>, <code>CampaniaDrop</code>, <code>LoteBeneficio</code>, <code>PaseQR</code>, <code>SolicitudWaitlist</code>, <code>NodoUbicacion</code>, <code>GrafoSectorQuito</code>) + 5 estructuras propias + interfaz Swing completa. <strong>Pendiente para entrega final (Progreso 3):</strong> Persistencia en disco (JSON/SQLite) y exportación de auditoría de campañas.</p>
 
